@@ -264,7 +264,8 @@
         "createError": "Error occurred while trying to create collection: {{error}}.",
         "loadError": "Error occurred while trying to load collection: {{error}}.",
         "imageUploaded": "Successfully uploaded collection image.",
-        "imageUploadError": "Error occurred while trying to upload image: {{error}}."
+        "imageUploadError": "Error occurred while trying to upload image: {{error}}.",
+        "imageReorderError": "Error occurred while trying to change the order of the images: {{error}}."
       }
     },
     "image": {

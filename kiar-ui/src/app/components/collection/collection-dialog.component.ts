@@ -1,4 +1,5 @@
-import {Component, inject} from "@angular/core";
+import {Component, inject, signal} from "@angular/core";
+import {CdkDrag, CdkDragDrop, CdkDropList, moveItemInArray} from "@angular/cdk/drag-drop";
 import {TranslatePipe, TranslateService} from "@ngx-translate/core";
 import {toSignal} from "@angular/core/rxjs-interop";
 import {FormArray, FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators} from "@angular/forms";
@@ -23,7 +24,7 @@ import {CollectionImageComponent} from "./collection-image.component";
     selector: 'kiar-collection-dialog',
     templateUrl: './collection-dialog.component.html',
     styleUrls: ['./collection-dialog.component.scss'],
-  imports: [MatDialogTitle, MatDialogContent, FormsModule, ReactiveFormsModule, MatFormField, MatLabel, MatInput, MatError, MatSelect, MatOption, MatCheckbox, MatIconButton, MatIcon, CollectionImageComponent, MatDialogActions, MatButton, TranslatePipe]
+  imports: [MatDialogTitle, MatDialogContent, FormsModule, ReactiveFormsModule, MatFormField, MatLabel, MatInput, MatError, MatSelect, MatOption, MatCheckbox, MatIconButton, MatIcon, CollectionImageComponent, MatDialogActions, MatButton, TranslatePipe, CdkDropList, CdkDrag]
 })
 export class CollectionDialogComponent {
   /** The {@link InstitutionService} used to access institution data. */
@@ -59,6 +60,9 @@ export class CollectionDialogComponent {
 
   /** List of images that should be displayed. */
   public images: Array<string> = []
+
+  /** Flag indicating that a re-ordering of images is being saved; disables dragging in the meantime. */
+  public readonly reordering = signal(false)
 
   constructor() {
     /* Prepare empty form. */
@@ -162,6 +166,38 @@ export class CollectionDialogComponent {
       });
       fileInput.click();
     }
+  }
+
+  /**
+   * Moves an image to a new position after it has been dropped and persists the new order.
+   * The new order is shown immediately and reverted if it cannot be saved.
+   *
+   * @param event The {@link CdkDragDrop} event.
+   */
+  public reorderImages(event: CdkDragDrop<string[]>) {
+    if (this.collectionId == null || event.previousIndex === event.currentIndex) return
+    const previous = this.images
+    const reordered = [...previous]
+    moveItemInArray(reordered, event.previousIndex, event.currentIndex)
+    this.images = reordered
+    this.reordering.set(true)
+    this.collectionService.putCollectionImageOrder(this.collectionId, reordered).subscribe({
+      next: () => this.reordering.set(false),
+      error: (err) => {
+        this.images = previous
+        this.reordering.set(false)
+        this.snackBar.open(this.translate.instant('collection.dialog.messages.imageReorderError', {error: err?.error?.description}), this.translate.instant('common.action.dismiss'), {duration: 2000} as MatSnackBarConfig)
+      }
+    })
+  }
+
+  /**
+   * Removes a deleted image from the list, so that subsequent re-orderings match the server state.
+   *
+   * @param name The name of the deleted image.
+   */
+  public onImageDeleted(name: string) {
+    this.images = this.images.filter(i => i !== name)
   }
 
   /**

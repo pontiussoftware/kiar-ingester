@@ -264,7 +264,8 @@
         "createError": "Beim Erstellen der Sammlung ist ein Fehler aufgetreten: {{error}}.",
         "loadError": "Beim Laden der Sammlung ist ein Fehler aufgetreten: {{error}}.",
         "imageUploaded": "Das Bild der Sammlung wurde erfolgreich hochgeladen.",
-        "imageUploadError": "Beim Hochladen des Bildes ist ein Fehler aufgetreten: {{error}}."
+        "imageUploadError": "Beim Hochladen des Bildes ist ein Fehler aufgetreten: {{error}}.",
+        "imageReorderError": "Beim Ändern der Reihenfolge der Bilder ist ein Fehler aufgetreten: {{error}}."
       }
     },
     "image": {

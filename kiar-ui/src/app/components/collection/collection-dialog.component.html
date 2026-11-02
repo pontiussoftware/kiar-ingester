@@ -63,9 +63,9 @@
     }
 
     @if (this.collectionId) {
-      <div class="image-gallery">
+      <div class="image-gallery" cdkDropList cdkDropListOrientation="mixed" [cdkDropListDisabled]="this.reordering()" (cdkDropListDropped)="reorderImages($event)">
         @for (image of this.images; track image) {
-          <kiar-collection-image [collectionId]="this.collectionId" [name]="image" [edit]="true"></kiar-collection-image>
+          <kiar-collection-image cdkDrag [collectionId]="this.collectionId" [name]="image" [edit]="true" (deleted)="onImageDeleted($event)"></kiar-collection-image>
         }
       </div>
     }
