@@ -30,6 +30,7 @@ import org.jetbrains.exposed.v1.jdbc.*
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import java.io.IOException
 import java.nio.file.Files
+import java.nio.file.Path
 import java.nio.file.Paths
 import java.time.Instant
 import java.util.*
@@ -344,6 +345,10 @@ suspend fun postUploadImageForCollection(call: ApplicationCall) {
     /* Make sure that a file has been uploaded. */
     if (files.isEmpty()) throw ErrorStatusException(400, "Uploaded file is missing.")
 
+    /* Image files written by this request; removed again if the request fails before the collection has been updated. */
+    val written = mutableListOf<Path>()
+    var registered = false
+
     try {
 
     /* Start transaction */
@@ -388,7 +393,8 @@ suspend fun postUploadImageForCollection(call: ApplicationCall) {
                     Files.createDirectories(path.parent)
                 }
 
-                /* Write image. */
+                /* Write image; path is tracked before writing, so that partially written files are cleaned up as well. */
+                written.add(path)
                 ImageHandler.store(scaled, image.metadata, JpegWriter.Default, path)
             }  catch (_: IOException) {
                 throw ErrorStatusException(400, "Could not deploy image.")
@@ -408,11 +414,23 @@ suspend fun postUploadImageForCollection(call: ApplicationCall) {
             update[modified] = Instant.now()
         }
     }
+    registered = true
 
     /* Set status. */
     call.respond(SuccessStatus("Images for collection with ID $collectionId uploaded successfully."))
     } finally {
         files.forEach { it.delete() }
+
+        /* Remove image files that were written but never registered with the collection. */
+        if (!registered) {
+            for (path in written) {
+                try {
+                    Files.deleteIfExists(path)
+                } catch (_: IOException) {
+                    /* No op. */
+                }
+            }
+        }
     }
 }
 
