@@ -1,12 +1,10 @@
 @if (this.imageUrl()) {
   @if (this.edit()) {
-    <div class="image-container" (mouseenter)="this.showOverlay.set(true)" (mouseleave)="this.showOverlay.set(false)">
+    <div class="image-container">
       <img [src]="this.imageUrl()" [width]="this.width()" [height]="this.height()" [style.object-fit]="'contain'" />
-      @if (this.showOverlay()) {
-        <div class="overlay" (click)="delete()" [title]="'collection.image.tooltips.delete' | translate" [attr.aria-label]="'collection.image.tooltips.delete' | translate">
-          <mat-icon>delete</mat-icon>
-        </div>
-      }
+      <div class="overlay" (click)="delete()" [title]="'collection.image.tooltips.delete' | translate" [attr.aria-label]="'collection.image.tooltips.delete' | translate">
+        <mat-icon>delete</mat-icon>
+      </div>
     </div>
   } @else {
     <div class="image-container">

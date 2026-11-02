@@ -89,7 +89,7 @@
   "login": {
     "messages": {
       "success": "Login successful!",
-      "failed": "Login failed: {{error}}!",
+      "failed": "Login failed: {{error}}",
       "tooManyAttempts": "Too many failed login attempts. Login is temporarily locked; please try again in 15 minutes.",
       "connectionError": "Login failed due to a connection issue!"
     }
@@ -110,7 +110,7 @@
     },
     "messages": {
       "updated": "User profile updated successfully.",
-      "updateFailed": "Error occurred while trying to update user profile: {{error}}."
+      "updateFailed": "Error occurred while trying to update user profile: {{error}}"
     }
   },
   "dashboard": {
@@ -135,11 +135,11 @@
       "uploadError": "Error while uploading {{type}} file for job {{id}}.",
       "uploadSuccess": "{{type}} uploaded successfully. Ready for harvesting!",
       "jobScheduled": "Successfully scheduled job {{id}}.",
-      "jobScheduleError": "Error occurred while scheduling job {{id}}: {{error}}.",
+      "jobScheduleError": "Error occurred while scheduling job {{id}}: {{error}}",
       "jobAborted": "Successfully aborted job {{id}}.",
-      "jobAbortError": "Error occurred while aborting job {{id}}: {{error}}.",
+      "jobAbortError": "Error occurred while aborting job {{id}}: {{error}}",
       "logPurged": "Successfully purged job {{id}} log.",
-      "logPurgeError": "Error occurred while purging job {{id}} log: {{error}}."
+      "logPurgeError": "Error occurred while purging job {{id}} log: {{error}}"
     }
   },
   "createJob": {
@@ -149,7 +149,7 @@
     },
     "messages": {
       "created": "Successfully created job {{id}}.",
-      "createError": "Error occurred while creating job: {{error}}."
+      "createError": "Error occurred while creating job: {{error}}"
     }
   },
   "jobLog": {
@@ -195,9 +195,9 @@
       },
       "confirmDelete": "Are you sure that you want to delete institution '{{id}}'?",
       "messages": {
-        "deleteError": "Error occurred while trying to delete institution '{{name}}': {{error}}.",
+        "deleteError": "Error occurred while trying to delete institution '{{name}}': {{error}}",
         "synchronized": "Successfully synchronised institutions with Apache Solr backend ({{name}}).",
-        "synchronizeError": "Error occurred while synchronising institutions with Apache Solr backend ({{name}}): {{error}}."
+        "synchronizeError": "Error occurred while synchronising institutions with Apache Solr backend ({{name}}): {{error}}"
       }
     },
     "dialog": {
@@ -220,11 +220,11 @@
         "email": "Must be a valid e-mail address."
       },
       "messages": {
-        "updateError": "Error occurred while trying to update institution: {{error}}.",
-        "createError": "Error occurred while trying to create institution: {{error}}.",
-        "loadError": "Error occurred while trying to load institution: {{error}}.",
+        "updateError": "Error occurred while trying to update institution: {{error}}",
+        "createError": "Error occurred while trying to create institution: {{error}}",
+        "loadError": "Error occurred while trying to load institution: {{error}}",
         "imageUploaded": "Successfully uploaded institution image.",
-        "imageUploadError": "Error occurred while trying to upload image: {{error}}."
+        "imageUploadError": "Error occurred while trying to upload image: {{error}}"
       }
     }
   },
@@ -242,9 +242,9 @@
       },
       "confirmDelete": "Are you sure that you want to delete collection '{{id}}'?",
       "messages": {
-        "deleteError": "Error occurred while trying to delete collection '{{name}}': {{error}}.",
+        "deleteError": "Error occurred while trying to delete collection '{{name}}': {{error}}",
         "synchronized": "Successfully synchronised collections with Apache Solr backend ({{name}}).",
-        "synchronizeError": "Error occurred while synchronising collections with Apache Solr backend ({{name}}): {{error}}."
+        "synchronizeError": "Error occurred while synchronising collections with Apache Solr backend ({{name}}): {{error}}"
       }
     },
     "dialog": {
@@ -263,17 +263,17 @@
         "images": "Drag images to change their order, or drop image files here to upload them."
       },
       "messages": {
-        "updateError": "Error occurred while trying to update collection: {{error}}.",
-        "createError": "Error occurred while trying to create collection: {{error}}.",
-        "loadError": "Error occurred while trying to load collection: {{error}}.",
+        "updateError": "Error occurred while trying to update collection: {{error}}",
+        "createError": "Error occurred while trying to create collection: {{error}}",
+        "loadError": "Error occurred while trying to load collection: {{error}}",
         "imageUploaded": "Successfully uploaded collection image.",
-        "imageUploadError": "Error occurred while trying to upload image: {{error}}.",
-        "imageReorderError": "Error occurred while trying to change the order of the images: {{error}}.",
+        "imageUploadError": "Error occurred while trying to upload image: {{error}}",
+        "imageReorderError": "Error occurred while trying to change the order of the images: {{error}}",
         "imagesUploaded": "Successfully uploaded {{count}} collection images.",
-        "imagesUploadPartial": "{{uploaded}} images uploaded, {{failed}} failed: {{error}}.",
+        "imagesUploadPartial": "{{uploaded}} images uploaded, {{failed}} failed: {{error}}",
         "imageReordered": "Successfully saved the order of the images.",
         "imageDeleted": "Successfully deleted collection image.",
-        "imageDeleteError": "Error occurred while trying to delete image: {{error}}."
+        "imageDeleteError": "Error occurred while trying to delete image: {{error}}"
       }
     },
     "image": {
@@ -296,9 +296,9 @@
       },
       "confirmDelete": "Are you sure that you want to delete user '{{id}}'?",
       "messages": {
-        "createFailed": "Error occurred while trying to create user: {{error}}.",
-        "updateFailed": "Error occurred while trying to update user: {{error}}.",
-        "deleteFailed": "Error occurred while trying to delete user '{{username}}': {{error}}."
+        "createFailed": "Error occurred while trying to create user: {{error}}",
+        "updateFailed": "Error occurred while trying to update user: {{error}}",
+        "deleteFailed": "Error occurred while trying to delete user '{{username}}': {{error}}"
       }
     },
     "dialog": {
@@ -335,13 +335,13 @@
       },
       "messages": {
         "jobTemplateCreated": "Successfully created job template.",
-        "jobTemplateCreateError": "Error occurred while trying to create job template: {{error}}.",
+        "jobTemplateCreateError": "Error occurred while trying to create job template: {{error}}",
         "entityMappingCreated": "Successfully created entity mapping.",
-        "entityMappingCreateError": "Error occurred while trying to create entity mapping: {{error}}.",
+        "entityMappingCreateError": "Error occurred while trying to create entity mapping: {{error}}",
         "solrConfigCreated": "Successfully created Apache Solr configuration.",
-        "solrConfigCreateError": "Error occurred while trying to create Apache Solr configuration: {{error}}.",
+        "solrConfigCreateError": "Error occurred while trying to create Apache Solr configuration: {{error}}",
         "participantCreated": "Successfully created participant.",
-        "participantCreateError": "Error occurred while trying to create participant: {{error}}."
+        "participantCreateError": "Error occurred while trying to create participant: {{error}}"
       }
     },
     "addEntityMapping": {
@@ -388,11 +388,11 @@
       },
       "confirmDelete": "Are you sure that you want to delete this Apache Solr configuration?",
       "messages": {
-        "loadError": "Error occurred while trying to load Apache Solr configuration: {{error}}.",
+        "loadError": "Error occurred while trying to load Apache Solr configuration: {{error}}",
         "updated": "Successfully updated Apache Solr configuration.",
-        "updateError": "Error occurred while trying to update Apache Solr configuration: {{error}}.",
+        "updateError": "Error occurred while trying to update Apache Solr configuration: {{error}}",
         "deleted": "Successfully deleted Apache Solr configuration.",
-        "deleteError": "Error occurred while trying to delete Apache Solr configuration: {{error}}."
+        "deleteError": "Error occurred while trying to delete Apache Solr configuration: {{error}}"
       }
     },
     "entityMapping": {
@@ -417,9 +417,9 @@
         "deleted": "Successfully deleted entity mapping."
       },
       "errors": {
-        "save": "Error occurred while trying to update entity mapping: {{error}}.",
-        "delete": "Error occurred while trying to delete entity mapping: {{error}}.",
-        "load": "Error occurred while trying to load entity mapping: {{error}}."
+        "save": "Error occurred while trying to update entity mapping: {{error}}",
+        "delete": "Error occurred while trying to delete entity mapping: {{error}}",
+        "load": "Error occurred while trying to load entity mapping: {{error}}"
       }
     },
     "attributeMapping": {
@@ -460,10 +460,10 @@
         "deleted": "Successfully deleted job template."
       },
       "errors": {
-        "reload": "Error occurred while trying to reload job template: {{error}}.",
-        "save": "Error occurred while trying to update job template: {{error}}.",
-        "delete": "Error occurred while trying to delete job template: {{error}}.",
-        "load": "Error occurred while trying to load job template: {{error}}."
+        "reload": "Error occurred while trying to reload job template: {{error}}",
+        "save": "Error occurred while trying to update job template: {{error}}",
+        "delete": "Error occurred while trying to delete job template: {{error}}",
+        "load": "Error occurred while trying to load job template: {{error}}"
       }
     },
     "transformer": {

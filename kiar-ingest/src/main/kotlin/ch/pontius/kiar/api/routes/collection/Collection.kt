@@ -357,7 +357,7 @@ suspend fun postUploadImageForCollection(call: ApplicationCall) {
         call.currentUser().requireInstitution(collection.institution?.id, "Collection with ID $collectionId cannot be edited by current user.")
         val deployments = ImageDeployments.forCollection(collection)
         if (deployments.isEmpty()) {
-            throw ErrorStatusException(400, "No deployment configuration found for institution-")
+            throw ErrorStatusException(400, "No deployment configuration found for institution.")
         }
         collection to deployments
     }
@@ -397,7 +397,7 @@ suspend fun postUploadImageForCollection(call: ApplicationCall) {
                 written.add(path)
                 ImageHandler.store(scaled, image.metadata, JpegWriter.Default, path)
             }  catch (_: IOException) {
-                throw ErrorStatusException(400, "Could not deploy image.")
+                throw ErrorStatusException(500, "Could not deploy image.")
             }
         }
 

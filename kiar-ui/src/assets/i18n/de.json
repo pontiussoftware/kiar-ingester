@@ -89,7 +89,7 @@
   "login": {
     "messages": {
       "success": "Anmeldung erfolgreich!",
-      "failed": "Anmeldung fehlgeschlagen: {{error}}!",
+      "failed": "Anmeldung fehlgeschlagen: {{error}}",
       "tooManyAttempts": "Zu viele fehlgeschlagene Anmeldeversuche. Die Anmeldung ist vorübergehend gesperrt, bitte versuchen Sie es in 15 Minuten erneut.",
       "connectionError": "Anmeldung aufgrund eines Verbindungsproblems fehlgeschlagen!"
     }
@@ -110,7 +110,7 @@
     },
     "messages": {
       "updated": "Benutzerprofil erfolgreich aktualisiert.",
-      "updateFailed": "Fehler beim Aktualisieren des Benutzerprofils: {{error}}."
+      "updateFailed": "Fehler beim Aktualisieren des Benutzerprofils: {{error}}"
     }
   },
   "dashboard": {
@@ -135,11 +135,11 @@
       "uploadError": "Fehler beim Hochladen der {{type}}-Datei für Job {{id}}.",
       "uploadSuccess": "{{type}} erfolgreich hochgeladen. Bereit für das Harvesting!",
       "jobScheduled": "Job {{id}} erfolgreich eingeplant.",
-      "jobScheduleError": "Fehler beim Einplanen von Job {{id}}: {{error}}.",
+      "jobScheduleError": "Fehler beim Einplanen von Job {{id}}: {{error}}",
       "jobAborted": "Job {{id}} erfolgreich abgebrochen.",
-      "jobAbortError": "Fehler beim Abbrechen von Job {{id}}: {{error}}.",
+      "jobAbortError": "Fehler beim Abbrechen von Job {{id}}: {{error}}",
       "logPurged": "Log von Job {{id}} erfolgreich gelöscht.",
-      "logPurgeError": "Fehler beim Löschen des Logs von Job {{id}}: {{error}}."
+      "logPurgeError": "Fehler beim Löschen des Logs von Job {{id}}: {{error}}"
     }
   },
   "createJob": {
@@ -149,7 +149,7 @@
     },
     "messages": {
       "created": "Job {{id}} erfolgreich erstellt.",
-      "createError": "Fehler beim Erstellen des Jobs: {{error}}."
+      "createError": "Fehler beim Erstellen des Jobs: {{error}}"
     }
   },
   "jobLog": {
@@ -195,9 +195,9 @@
       },
       "confirmDelete": "Sind Sie sicher, dass Sie die Institution '{{id}}' löschen möchten?",
       "messages": {
-        "deleteError": "Beim Löschen der Institution '{{name}}' ist ein Fehler aufgetreten: {{error}}.",
+        "deleteError": "Beim Löschen der Institution '{{name}}' ist ein Fehler aufgetreten: {{error}}",
         "synchronized": "Die Institutionen wurden erfolgreich mit dem Apache-Solr-Backend ({{name}}) synchronisiert.",
-        "synchronizeError": "Beim Synchronisieren der Institutionen mit dem Apache-Solr-Backend ({{name}}) ist ein Fehler aufgetreten: {{error}}."
+        "synchronizeError": "Beim Synchronisieren der Institutionen mit dem Apache-Solr-Backend ({{name}}) ist ein Fehler aufgetreten: {{error}}"
       }
     },
     "dialog": {
@@ -220,11 +220,11 @@
         "email": "Es muss eine gültige E-Mail-Adresse angegeben werden."
       },
       "messages": {
-        "updateError": "Beim Aktualisieren der Institution ist ein Fehler aufgetreten: {{error}}.",
-        "createError": "Beim Erstellen der Institution ist ein Fehler aufgetreten: {{error}}.",
-        "loadError": "Beim Laden der Institution ist ein Fehler aufgetreten: {{error}}.",
+        "updateError": "Beim Aktualisieren der Institution ist ein Fehler aufgetreten: {{error}}",
+        "createError": "Beim Erstellen der Institution ist ein Fehler aufgetreten: {{error}}",
+        "loadError": "Beim Laden der Institution ist ein Fehler aufgetreten: {{error}}",
         "imageUploaded": "Das Bild der Institution wurde erfolgreich hochgeladen.",
-        "imageUploadError": "Beim Hochladen des Bildes ist ein Fehler aufgetreten: {{error}}."
+        "imageUploadError": "Beim Hochladen des Bildes ist ein Fehler aufgetreten: {{error}}"
       }
     }
   },
@@ -242,9 +242,9 @@
       },
       "confirmDelete": "Sind Sie sicher, dass Sie die Sammlung '{{id}}' löschen möchten?",
       "messages": {
-        "deleteError": "Beim Löschen der Sammlung '{{name}}' ist ein Fehler aufgetreten: {{error}}.",
+        "deleteError": "Beim Löschen der Sammlung '{{name}}' ist ein Fehler aufgetreten: {{error}}",
         "synchronized": "Die Sammlungen wurden erfolgreich mit dem Apache-Solr-Backend ({{name}}) synchronisiert.",
-        "synchronizeError": "Beim Synchronisieren der Sammlungen mit dem Apache-Solr-Backend ({{name}}) ist ein Fehler aufgetreten: {{error}}."
+        "synchronizeError": "Beim Synchronisieren der Sammlungen mit dem Apache-Solr-Backend ({{name}}) ist ein Fehler aufgetreten: {{error}}"
       }
     },
     "dialog": {
@@ -263,17 +263,17 @@
         "images": "Ziehen Sie Bilder, um ihre Reihenfolge zu ändern, oder legen Sie Bilddateien hier ab, um sie hochzuladen."
       },
       "messages": {
-        "updateError": "Beim Aktualisieren der Sammlung ist ein Fehler aufgetreten: {{error}}.",
-        "createError": "Beim Erstellen der Sammlung ist ein Fehler aufgetreten: {{error}}.",
-        "loadError": "Beim Laden der Sammlung ist ein Fehler aufgetreten: {{error}}.",
+        "updateError": "Beim Aktualisieren der Sammlung ist ein Fehler aufgetreten: {{error}}",
+        "createError": "Beim Erstellen der Sammlung ist ein Fehler aufgetreten: {{error}}",
+        "loadError": "Beim Laden der Sammlung ist ein Fehler aufgetreten: {{error}}",
         "imageUploaded": "Das Bild der Sammlung wurde erfolgreich hochgeladen.",
-        "imageUploadError": "Beim Hochladen des Bildes ist ein Fehler aufgetreten: {{error}}.",
-        "imageReorderError": "Beim Ändern der Reihenfolge der Bilder ist ein Fehler aufgetreten: {{error}}.",
+        "imageUploadError": "Beim Hochladen des Bildes ist ein Fehler aufgetreten: {{error}}",
+        "imageReorderError": "Beim Ändern der Reihenfolge der Bilder ist ein Fehler aufgetreten: {{error}}",
         "imagesUploaded": "{{count}} Bilder der Sammlung wurden erfolgreich hochgeladen.",
-        "imagesUploadPartial": "{{uploaded}} Bilder hochgeladen, {{failed}} fehlgeschlagen: {{error}}.",
+        "imagesUploadPartial": "{{uploaded}} Bilder hochgeladen, {{failed}} fehlgeschlagen: {{error}}",
         "imageReordered": "Die Reihenfolge der Bilder wurde erfolgreich gespeichert.",
         "imageDeleted": "Das Bild der Sammlung wurde erfolgreich gelöscht.",
-        "imageDeleteError": "Beim Löschen des Bildes ist ein Fehler aufgetreten: {{error}}."
+        "imageDeleteError": "Beim Löschen des Bildes ist ein Fehler aufgetreten: {{error}}"
       }
     },
     "image": {
@@ -296,9 +296,9 @@
       },
       "confirmDelete": "Möchten Sie den Benutzer '{{id}}' wirklich löschen?",
       "messages": {
-        "createFailed": "Fehler beim Erstellen des Benutzers: {{error}}.",
-        "updateFailed": "Fehler beim Aktualisieren des Benutzers: {{error}}.",
-        "deleteFailed": "Fehler beim Löschen des Benutzers '{{username}}': {{error}}."
+        "createFailed": "Fehler beim Erstellen des Benutzers: {{error}}",
+        "updateFailed": "Fehler beim Aktualisieren des Benutzers: {{error}}",
+        "deleteFailed": "Fehler beim Löschen des Benutzers '{{username}}': {{error}}"
       }
     },
     "dialog": {
@@ -335,13 +335,13 @@
       },
       "messages": {
         "jobTemplateCreated": "Job-Vorlage erfolgreich erstellt.",
-        "jobTemplateCreateError": "Beim Erstellen der Job-Vorlage ist ein Fehler aufgetreten: {{error}}.",
+        "jobTemplateCreateError": "Beim Erstellen der Job-Vorlage ist ein Fehler aufgetreten: {{error}}",
         "entityMappingCreated": "Entitäts-Mapping erfolgreich erstellt.",
-        "entityMappingCreateError": "Beim Erstellen des Entitäts-Mappings ist ein Fehler aufgetreten: {{error}}.",
+        "entityMappingCreateError": "Beim Erstellen des Entitäts-Mappings ist ein Fehler aufgetreten: {{error}}",
         "solrConfigCreated": "Apache-Solr-Konfiguration erfolgreich erstellt.",
-        "solrConfigCreateError": "Beim Erstellen der Apache-Solr-Konfiguration ist ein Fehler aufgetreten: {{error}}.",
+        "solrConfigCreateError": "Beim Erstellen der Apache-Solr-Konfiguration ist ein Fehler aufgetreten: {{error}}",
         "participantCreated": "Teilnehmer erfolgreich erstellt.",
-        "participantCreateError": "Beim Erstellen des Teilnehmers ist ein Fehler aufgetreten: {{error}}."
+        "participantCreateError": "Beim Erstellen des Teilnehmers ist ein Fehler aufgetreten: {{error}}"
       }
     },
     "addEntityMapping": {
@@ -388,11 +388,11 @@
       },
       "confirmDelete": "Sind Sie sicher, dass Sie diese Apache-Solr-Konfiguration löschen möchten?",
       "messages": {
-        "loadError": "Beim Laden der Apache-Solr-Konfiguration ist ein Fehler aufgetreten: {{error}}.",
+        "loadError": "Beim Laden der Apache-Solr-Konfiguration ist ein Fehler aufgetreten: {{error}}",
         "updated": "Apache-Solr-Konfiguration erfolgreich aktualisiert.",
-        "updateError": "Beim Aktualisieren der Apache-Solr-Konfiguration ist ein Fehler aufgetreten: {{error}}.",
+        "updateError": "Beim Aktualisieren der Apache-Solr-Konfiguration ist ein Fehler aufgetreten: {{error}}",
         "deleted": "Apache-Solr-Konfiguration erfolgreich gelöscht.",
-        "deleteError": "Beim Löschen der Apache-Solr-Konfiguration ist ein Fehler aufgetreten: {{error}}."
+        "deleteError": "Beim Löschen der Apache-Solr-Konfiguration ist ein Fehler aufgetreten: {{error}}"
       }
     },
     "entityMapping": {
@@ -417,9 +417,9 @@
         "deleted": "Entitäts-Mapping erfolgreich gelöscht."
       },
       "errors": {
-        "save": "Beim Aktualisieren des Entitäts-Mappings ist ein Fehler aufgetreten: {{error}}.",
-        "delete": "Beim Löschen des Entitäts-Mappings ist ein Fehler aufgetreten: {{error}}.",
-        "load": "Beim Laden des Entitäts-Mappings ist ein Fehler aufgetreten: {{error}}."
+        "save": "Beim Aktualisieren des Entitäts-Mappings ist ein Fehler aufgetreten: {{error}}",
+        "delete": "Beim Löschen des Entitäts-Mappings ist ein Fehler aufgetreten: {{error}}",
+        "load": "Beim Laden des Entitäts-Mappings ist ein Fehler aufgetreten: {{error}}"
       }
     },
     "attributeMapping": {
@@ -460,10 +460,10 @@
         "deleted": "Job-Vorlage erfolgreich gelöscht."
       },
       "errors": {
-        "reload": "Beim Neuladen der Job-Vorlage ist ein Fehler aufgetreten: {{error}}.",
-        "save": "Beim Aktualisieren der Job-Vorlage ist ein Fehler aufgetreten: {{error}}.",
-        "delete": "Beim Löschen der Job-Vorlage ist ein Fehler aufgetreten: {{error}}.",
-        "load": "Beim Laden der Job-Vorlage ist ein Fehler aufgetreten: {{error}}."
+        "reload": "Beim Neuladen der Job-Vorlage ist ein Fehler aufgetreten: {{error}}",
+        "save": "Beim Aktualisieren der Job-Vorlage ist ein Fehler aufgetreten: {{error}}",
+        "delete": "Beim Löschen der Job-Vorlage ist ein Fehler aufgetreten: {{error}}",
+        "load": "Beim Laden der Job-Vorlage ist ein Fehler aufgetreten: {{error}}"
       }
     },
     "transformer": {

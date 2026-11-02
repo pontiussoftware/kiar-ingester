@@ -178,7 +178,7 @@ val deleteSolrConfigDoc: RouteDoc = {
 }
 
 suspend fun deleteSolrConfig(call: ApplicationCall) {
-    val solrId = call.pathParam("id").toIntOrNull() ?: throw ErrorStatusException(400, "Malformed configuration ID")
+    val solrId = call.pathParam("id").toIntOrNull() ?: throw ErrorStatusException(400, "Malformed configuration ID.")
     val deleted = transaction {
         /* Job templates reference configurations with RESTRICT; report that as a conflict instead of a constraint violation. */
         val templates = JobTemplates.selectAll().where { JobTemplates.solrId eq solrId }.count()

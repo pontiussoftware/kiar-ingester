@@ -1,4 +1,4 @@
-import {Component, computed, inject, input, output, signal} from "@angular/core";
+import {Component, computed, inject, input, output} from "@angular/core";
 import {TranslatePipe} from "@ngx-translate/core";
 import {toObservable, toSignal} from "@angular/core/rxjs-interop";
 import {CollectionService} from "../../../../openapi";
@@ -29,9 +29,6 @@ export class CollectionImageComponent {
 
   /** The height of th image. */
   readonly height = input<number>(100);
-
-  /** The overlay state. */
-  public readonly showOverlay = signal(false);
 
   /** The image URL as loaded from the backend; re-fetched whenever {@link collectionId} or {@link name} changes. */
   private readonly loadedUrl = toSignal(
