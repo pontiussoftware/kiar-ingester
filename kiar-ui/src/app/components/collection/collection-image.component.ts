@@ -1,4 +1,4 @@
-import {Component, computed, inject, input, linkedSignal, output, signal} from "@angular/core";
+import {Component, computed, inject, input, output, signal} from "@angular/core";
 import {TranslatePipe} from "@ngx-translate/core";
 import {toObservable, toSignal} from "@angular/core/rxjs-interop";
 import {CollectionService} from "../../../../openapi";
@@ -47,23 +47,16 @@ export class CollectionImageComponent {
       {initialValue: null}
   );
 
-  /** The displayed image URL. Follows {@link loadedUrl} but can be cleared locally after a delete. */
-  public readonly imageUrl = linkedSignal(() => this.loadedUrl());
+  /** The displayed image URL. */
+  public readonly imageUrl = this.loadedUrl;
 
-  /** Emits the name of the image after it has been deleted successfully. */
-  readonly deleted = output<string>();
+  /** Emits the name of the image when the user requests its deletion; the deletion itself is performed by the parent. */
+  readonly deleteRequested = output<string>();
 
   /**
-   * Deletes the image. Only clears the image and emits {@link deleted} if the deletion succeeded.
+   * Requests deletion of the image.
    */
   public delete() {
-    const name = this.name();
-    this.collectionService.deleteCollectionImage(this.collectionId(), name).subscribe({
-      next: () => {
-        this.imageUrl.set(null);
-        this.deleted.emit(name);
-      },
-      error: (err) => console.log('Failed to delete image', err)
-    })
+    this.deleteRequested.emit(this.name());
   }
 }

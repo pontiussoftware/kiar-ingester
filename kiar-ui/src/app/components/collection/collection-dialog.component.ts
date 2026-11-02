@@ -264,7 +264,10 @@ export class CollectionDialogComponent {
     this.images.set(reordered)
     this.reordering.set(true)
     this.collectionService.putCollectionImageOrder(collectionId, reordered).subscribe({
-      next: () => this.reordering.set(false),
+      next: () => {
+        this.reordering.set(false)
+        this.snackBar.open(this.translate.instant('collection.dialog.messages.imageReordered'), this.translate.instant('common.action.dismiss'), {duration: 2000} as MatSnackBarConfig)
+      },
       error: (err) => {
         this.snackBar.open(this.translate.instant('collection.dialog.messages.imageReorderError', {error: err?.error?.description}), this.translate.instant('common.action.dismiss'), {duration: 2000} as MatSnackBarConfig)
         this.reloadImages(collectionId)
@@ -292,12 +295,19 @@ export class CollectionDialogComponent {
   }
 
   /**
-   * Removes a deleted image from the list, so that subsequent re-orderings match the server state.
+   * Deletes an image and, if successful, removes it from the list, so that subsequent re-orderings match the server state.
    *
-   * @param name The name of the deleted image.
+   * @param name The name of the image to delete.
    */
-  public onImageDeleted(name: string) {
-    this.images.update(images => images.filter(i => i !== name))
+  public deleteImage(name: string) {
+    if (this.collectionId == null) return
+    this.collectionService.deleteCollectionImage(this.collectionId, name).subscribe({
+      next: () => {
+        this.images.update(images => images.filter(i => i !== name))
+        this.snackBar.open(this.translate.instant('collection.dialog.messages.imageDeleted'), this.translate.instant('common.action.dismiss'), {duration: 2000} as MatSnackBarConfig)
+      },
+      error: (err) => this.snackBar.open(this.translate.instant('collection.dialog.messages.imageDeleteError', {error: err?.error?.description}), this.translate.instant('common.action.dismiss'), {duration: 2000} as MatSnackBarConfig)
+    })
   }
 
   /**

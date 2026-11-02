@@ -270,7 +270,10 @@
         "imageUploadError": "Beim Hochladen des Bildes ist ein Fehler aufgetreten: {{error}}.",
         "imageReorderError": "Beim Ändern der Reihenfolge der Bilder ist ein Fehler aufgetreten: {{error}}.",
         "imagesUploaded": "{{count}} Bilder der Sammlung wurden erfolgreich hochgeladen.",
-        "imagesUploadPartial": "{{uploaded}} Bilder hochgeladen, {{failed}} fehlgeschlagen: {{error}}."
+        "imagesUploadPartial": "{{uploaded}} Bilder hochgeladen, {{failed}} fehlgeschlagen: {{error}}.",
+        "imageReordered": "Die Reihenfolge der Bilder wurde erfolgreich gespeichert.",
+        "imageDeleted": "Das Bild der Sammlung wurde erfolgreich gelöscht.",
+        "imageDeleteError": "Beim Löschen des Bildes ist ein Fehler aufgetreten: {{error}}."
       }
     },
     "image": {

@@ -65,7 +65,7 @@
     @if (this.collectionId) {
       <div class="image-gallery" cdkDropList cdkDropListOrientation="mixed" [cdkDropListDisabled]="this.reordering() || this.uploading()" (cdkDropListDropped)="reorderImages($event)">
         @for (image of this.images(); track image) {
-          <kiar-collection-image cdkDrag [collectionId]="this.collectionId" [name]="image" [edit]="true" (deleted)="onImageDeleted($event)"></kiar-collection-image>
+          <kiar-collection-image cdkDrag [collectionId]="this.collectionId" [name]="image" [edit]="true" (deleteRequested)="deleteImage($event)"></kiar-collection-image>
         }
       </div>
       <p class="image-hint">{{ 'collection.dialog.hints.images' | translate }}</p>

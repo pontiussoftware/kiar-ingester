@@ -270,7 +270,10 @@
         "imageUploadError": "Error occurred while trying to upload image: {{error}}.",
         "imageReorderError": "Error occurred while trying to change the order of the images: {{error}}.",
         "imagesUploaded": "Successfully uploaded {{count}} collection images.",
-        "imagesUploadPartial": "{{uploaded}} images uploaded, {{failed}} failed: {{error}}."
+        "imagesUploadPartial": "{{uploaded}} images uploaded, {{failed}} failed: {{error}}.",
+        "imageReordered": "Successfully saved the order of the images.",
+        "imageDeleted": "Successfully deleted collection image.",
+        "imageDeleteError": "Error occurred while trying to delete image: {{error}}."
       }
     },
     "image": {
