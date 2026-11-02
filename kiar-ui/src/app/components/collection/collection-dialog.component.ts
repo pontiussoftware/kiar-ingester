@@ -11,7 +11,7 @@ import {
   MatDialogRef,
   MatDialogTitle
 } from "@angular/material/dialog";
-import {combineLatest, first, map, Observable, shareReplay} from "rxjs";
+import {catchError, combineLatest, concatMap, first, from, map, Observable, of, shareReplay, toArray} from "rxjs";
 import {MatSnackBar, MatSnackBarConfig} from "@angular/material/snack-bar";
 import {MatError, MatFormField, MatInput, MatLabel} from "@angular/material/input";
 import {MatOption, MatSelect} from "@angular/material/select";
@@ -58,11 +58,17 @@ export class CollectionDialogComponent {
   /** A signal of the available {@link Institution}s. */
   public readonly institutions = toSignal(this.institutions$, {initialValue: [] as Array<Institution>})
 
-  /** List of images that should be displayed. */
-  public images: Array<string> = []
+  /** List of images that should be displayed (a signal, since the app uses zoneless change detection). */
+  public readonly images = signal<Array<string>>([])
 
   /** Flag indicating that a re-ordering of images is being saved; disables dragging in the meantime. */
   public readonly reordering = signal(false)
+
+  /** Flag indicating that images are being uploaded; disables uploading and re-ordering in the meantime. */
+  public readonly uploading = signal(false)
+
+  /** Flag indicating that files are currently being dragged over the dialog (used for highlighting the drop zone). */
+  public readonly fileDragOver = signal(false)
 
   constructor() {
     /* Prepare empty form. */
@@ -151,42 +157,136 @@ export class CollectionDialogComponent {
     if (this.collectionId != null) {
       const fileInput: HTMLInputElement = document.createElement('input');
       fileInput.type = 'file';
-      fileInput.addEventListener('change', async (event: Event) => {
+      fileInput.accept = 'image/*';
+      fileInput.multiple = true;
+      fileInput.addEventListener('change', (event: Event) => {
         const target = event.target as HTMLInputElement;
-        const file: File | null = target.files?.[0] || null;
-        if (file) {
-          this.collectionService.postCollectionImage(this.collectionId!!, file).subscribe({
-            next: () => {
-              this.snackBar.open(this.translate.instant('collection.dialog.messages.imageUploaded'), this.translate.instant('common.action.dismiss'), {duration: 2000} as MatSnackBarConfig)
-              this.reload(this.collectionId!!)
-            },
-            error: (err) => this.snackBar.open(this.translate.instant('collection.dialog.messages.imageUploadError', {error: err?.error?.description}), this.translate.instant('common.action.dismiss'), {duration: 2000} as MatSnackBarConfig)
-          });
-        }
+        this.uploadFiles(Array.from(target.files ?? []));
       });
       fileInput.click();
     }
   }
 
   /**
+   * Handles files being dragged over the dialog: allows dropping and highlights the drop zone.
+   * Ignores drags that do not carry files (e.g. re-ordering of images).
+   *
+   * @param event The {@link DragEvent}.
+   */
+  public onFileDragOver(event: DragEvent) {
+    if (this.collectionId == null || this.uploading() || !this.isFileDrag(event)) return
+    event.preventDefault()
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy'
+    this.fileDragOver.set(true)
+  }
+
+  /**
+   * Removes the drop zone highlight once files are dragged out of the dialog.
+   *
+   * @param event The {@link DragEvent}.
+   */
+  public onFileDragLeave(event: DragEvent) {
+    const container = event.currentTarget as HTMLElement
+    if (!container.contains(event.relatedTarget as Node | null)) {
+      this.fileDragOver.set(false)
+    }
+  }
+
+  /**
+   * Handles files dropped onto the dialog and uploads the image files among them.
+   *
+   * @param event The {@link DragEvent}.
+   */
+  public onFileDrop(event: DragEvent) {
+    if (this.collectionId == null || this.uploading() || !this.isFileDrag(event)) return
+    event.preventDefault()
+    this.fileDragOver.set(false)
+    this.uploadFiles(Array.from(event.dataTransfer?.files ?? []))
+  }
+
+  /**
+   * Checks whether a {@link DragEvent} carries files from outside the browser.
+   *
+   * @param event The {@link DragEvent} to check.
+   */
+  private isFileDrag(event: DragEvent): boolean {
+    return event.dataTransfer?.types?.includes('Files') ?? false
+  }
+
+  /**
+   * Uploads the provided files one after another (only image files are considered), then reloads the images
+   * and reports the outcome.
+   *
+   * @param files The files to upload.
+   */
+  private uploadFiles(files: File[]) {
+    const collectionId = this.collectionId
+    const images = files.filter(f => f.type.startsWith('image/'))
+    if (collectionId == null || images.length === 0) return
+    this.uploading.set(true)
+    from(images).pipe(
+        concatMap(file => this.collectionService.postCollectionImage(collectionId, file).pipe(
+            map(() => null),
+            catchError(err => of((err?.error?.description ?? err?.message ?? '') as string))
+        )),
+        toArray()
+    ).subscribe(results => {
+      const errors = results.filter((r): r is string => r !== null)
+      const uploaded = results.length - errors.length
+      let message: string
+      if (errors.length === 0) {
+        message = uploaded === 1
+            ? this.translate.instant('collection.dialog.messages.imageUploaded')
+            : this.translate.instant('collection.dialog.messages.imagesUploaded', {count: uploaded})
+      } else if (results.length === 1) {
+        message = this.translate.instant('collection.dialog.messages.imageUploadError', {error: errors[0]})
+      } else {
+        message = this.translate.instant('collection.dialog.messages.imagesUploadPartial', {uploaded: uploaded, failed: errors.length, error: errors[0]})
+      }
+      this.snackBar.open(message, this.translate.instant('common.action.dismiss'), {duration: 4000} as MatSnackBarConfig)
+      this.uploading.set(false)
+      this.reloadImages(collectionId)
+    })
+  }
+
+  /**
    * Moves an image to a new position after it has been dropped and persists the new order.
-   * The new order is shown immediately and reverted if it cannot be saved.
+   * The new order is shown immediately; if it cannot be saved, the images are reloaded from the server,
+   * since the local list may be out of date (e.g. after a change made elsewhere).
    *
    * @param event The {@link CdkDragDrop} event.
    */
   public reorderImages(event: CdkDragDrop<string[]>) {
     if (this.collectionId == null || event.previousIndex === event.currentIndex) return
-    const previous = this.images
-    const reordered = [...previous]
+    const collectionId = this.collectionId
+    const reordered = [...this.images()]
     moveItemInArray(reordered, event.previousIndex, event.currentIndex)
-    this.images = reordered
+    this.images.set(reordered)
     this.reordering.set(true)
-    this.collectionService.putCollectionImageOrder(this.collectionId, reordered).subscribe({
+    this.collectionService.putCollectionImageOrder(collectionId, reordered).subscribe({
       next: () => this.reordering.set(false),
       error: (err) => {
-        this.images = previous
-        this.reordering.set(false)
         this.snackBar.open(this.translate.instant('collection.dialog.messages.imageReorderError', {error: err?.error?.description}), this.translate.instant('common.action.dismiss'), {duration: 2000} as MatSnackBarConfig)
+        this.reloadImages(collectionId)
+      }
+    })
+  }
+
+  /**
+   * Reloads only the images of the collection from the server; leaves (possibly unsaved) form values untouched.
+   * Re-enables re-ordering once done.
+   *
+   * @param id The ID of the collection to reload images for.
+   */
+  private reloadImages(id: number) {
+    this.collectionService.getCollection(id).subscribe({
+      next: (collection) => {
+        this.images.set(collection.images ?? [])
+        this.reordering.set(false)
+      },
+      error: (err) => {
+        this.reordering.set(false)
+        this.snackBar.open(this.translate.instant('collection.dialog.messages.loadError', {error: err?.error?.description}), this.translate.instant('common.action.dismiss'), {duration: 2000} as MatSnackBarConfig)
       }
     })
   }
@@ -197,7 +297,7 @@ export class CollectionDialogComponent {
    * @param name The name of the deleted image.
    */
   public onImageDeleted(name: string) {
-    this.images = this.images.filter(i => i !== name)
+    this.images.update(images => images.filter(i => i !== name))
   }
 
   /**
@@ -226,7 +326,7 @@ export class CollectionDialogComponent {
         }
 
         /* Update images. */
-        this.images = collection.images
+        this.images.set(collection.images ?? [])
       },
       error: (err) => this.snackBar.open(this.translate.instant('collection.dialog.messages.loadError', {error: err?.error?.description}), this.translate.instant('common.action.dismiss'), {duration: 2000} as MatSnackBarConfig)
     })

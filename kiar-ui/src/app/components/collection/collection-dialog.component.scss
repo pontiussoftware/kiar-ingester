@@ -19,6 +19,19 @@
   justify-content: flex-start;
 }
 
+.image-hint {
+  margin: 8px 0 0 0;
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+/* Highlight of the dialog while image files are dragged over it. */
+.file-drag-over {
+  outline: 2px dashed currentColor;
+  outline-offset: -4px;
+  background-color: rgba(0, 0, 0, 0.04);
+}
+
 /* Drag & drop re-ordering of images. */
 .image-gallery .cdk-drag {
   cursor: move;

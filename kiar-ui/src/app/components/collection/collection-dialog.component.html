@@ -1,5 +1,5 @@
 <h1 mat-dialog-title>{{ (collectionId ? 'collection.dialog.title.edit' : 'collection.dialog.title.create') | translate }}</h1>
-<div mat-dialog-content>
+<div mat-dialog-content [class.file-drag-over]="this.fileDragOver()" (dragover)="onFileDragOver($event)" (dragleave)="onFileDragLeave($event)" (drop)="onFileDrop($event)">
   <form [formGroup]="formControl">
     <mat-form-field appearance="fill" [style.width]="'50%'">
       <mat-label>{{ 'common.label.name' | translate }}</mat-label>
@@ -58,16 +58,17 @@
       <textarea matInput formControlName="description"></textarea>
     </mat-form-field>
 
-    @if (this.images.length > 0) {
+    @if (this.images().length > 0) {
       <hr/>
     }
 
     @if (this.collectionId) {
-      <div class="image-gallery" cdkDropList cdkDropListOrientation="mixed" [cdkDropListDisabled]="this.reordering()" (cdkDropListDropped)="reorderImages($event)">
-        @for (image of this.images; track image) {
+      <div class="image-gallery" cdkDropList cdkDropListOrientation="mixed" [cdkDropListDisabled]="this.reordering() || this.uploading()" (cdkDropListDropped)="reorderImages($event)">
+        @for (image of this.images(); track image) {
           <kiar-collection-image cdkDrag [collectionId]="this.collectionId" [name]="image" [edit]="true" (deleted)="onImageDeleted($event)"></kiar-collection-image>
         }
       </div>
+      <p class="image-hint">{{ 'collection.dialog.hints.images' | translate }}</p>
     }
   </form>
 </div>
@@ -77,7 +78,7 @@
     {{ 'common.action.save' | translate }}
   </button>
   @if (this.collectionId) {
-    <button mat-button (click)="uploadImage()">
+    <button mat-button (click)="uploadImage()" [disabled]="this.uploading()">
       <mat-icon>upload</mat-icon>
       {{ 'common.action.uploadImage' | translate }}
     </button>

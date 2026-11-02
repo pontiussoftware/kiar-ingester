@@ -259,13 +259,18 @@
       "errors": {
         "minLength": "Die minimale Länge beträgt {{length}} Zeichen."
       },
+      "hints": {
+        "images": "Ziehen Sie Bilder, um ihre Reihenfolge zu ändern, oder legen Sie Bilddateien hier ab, um sie hochzuladen."
+      },
       "messages": {
         "updateError": "Beim Aktualisieren der Sammlung ist ein Fehler aufgetreten: {{error}}.",
         "createError": "Beim Erstellen der Sammlung ist ein Fehler aufgetreten: {{error}}.",
         "loadError": "Beim Laden der Sammlung ist ein Fehler aufgetreten: {{error}}.",
         "imageUploaded": "Das Bild der Sammlung wurde erfolgreich hochgeladen.",
         "imageUploadError": "Beim Hochladen des Bildes ist ein Fehler aufgetreten: {{error}}.",
-        "imageReorderError": "Beim Ändern der Reihenfolge der Bilder ist ein Fehler aufgetreten: {{error}}."
+        "imageReorderError": "Beim Ändern der Reihenfolge der Bilder ist ein Fehler aufgetreten: {{error}}.",
+        "imagesUploaded": "{{count}} Bilder der Sammlung wurden erfolgreich hochgeladen.",
+        "imagesUploadPartial": "{{uploaded}} Bilder hochgeladen, {{failed}} fehlgeschlagen: {{error}}."
       }
     },
     "image": {

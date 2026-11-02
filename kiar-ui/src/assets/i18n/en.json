@@ -259,13 +259,18 @@
       "errors": {
         "minLength": "Minimum length is {{length}}."
       },
+      "hints": {
+        "images": "Drag images to change their order, or drop image files here to upload them."
+      },
       "messages": {
         "updateError": "Error occurred while trying to update collection: {{error}}.",
         "createError": "Error occurred while trying to create collection: {{error}}.",
         "loadError": "Error occurred while trying to load collection: {{error}}.",
         "imageUploaded": "Successfully uploaded collection image.",
         "imageUploadError": "Error occurred while trying to upload image: {{error}}.",
-        "imageReorderError": "Error occurred while trying to change the order of the images: {{error}}."
+        "imageReorderError": "Error occurred while trying to change the order of the images: {{error}}.",
+        "imagesUploaded": "Successfully uploaded {{count}} collection images.",
+        "imagesUploadPartial": "{{uploaded}} images uploaded, {{failed}} failed: {{error}}."
       }
     },
     "image": {
