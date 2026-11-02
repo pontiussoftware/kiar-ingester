@@ -104,6 +104,7 @@ fun Route.configureApiRoutes(config: Config, server: IngesterServer, oaiServer: 
             get { io { getCollection(call) } }.describe(getCollectionDoc)
             put { io { putUpdateCollection(call) } }.describe(putUpdateCollectionDoc)
             post { io { postUploadImageForCollection(call) } }.describe(postUploadImageForCollectionDoc)
+            put("order") { io { putCollectionImageOrder(call) } }.describe(putCollectionImageOrderDoc)
         }
     }
     authorized(Role.ADMINISTRATOR, Role.MANAGER) {

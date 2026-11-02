@@ -282,6 +282,46 @@ suspend fun deleteImageForCollection(call: ApplicationCall) {
     call.respond(SuccessStatus("Image for collection with ID $collectionId deleted successfully."))
 }
 
+val putCollectionImageOrderDoc: RouteDoc = {
+    operationId = "putCollectionImageOrder"
+    summary = "Changes the order of the images of the provided collection."
+    tags("Collection")
+    parameters {
+        pathParam("id", "The ID of the collection whose images should be re-ordered.")
+    }
+    jsonBody<List<String>>("The names of all images of the collection, in the desired order.")
+    responses {
+        json<SuccessStatus>(200)
+        errors(400, 401, 403, 404, 500)
+    }
+}
+
+suspend fun putCollectionImageOrder(call: ApplicationCall) {
+    /* Obtain parameters. */
+    val collectionId = call.pathParam("id").toIntOrNull() ?: throw ErrorStatusException(400, "Malformed collection ID.")
+    val order = call.receiveOrThrow<List<String>>()
+
+    /* Start transaction and update collection. */
+    transaction {
+        val collection = Collections.getById(collectionId) ?: throw ErrorStatusException(404, "Collection with ID $collectionId could not be found.")
+        call.currentUser().requireInstitution(collection.institution?.id, "Collection with ID $collectionId cannot be edited by current user.")
+
+        /* The new order must be a permutation of the current images; the image list is what guards access to image files. */
+        if (order.size != collection.images.size || order.toSet() != collection.images.toSet()) {
+            throw ErrorStatusException(400, "Image order for collection with ID $collectionId does not match its current images.")
+        }
+
+        /* Update collection. */
+        Collections.update({ Collections.id eq collectionId }) { update ->
+            update[images] = order.toTypedArray()
+            update[modified] = Instant.now()
+        }
+    }
+
+    /* Set status. */
+    call.respond(SuccessStatus("Image order for collection with ID $collectionId updated successfully."))
+}
+
 val postUploadImageForCollectionDoc: RouteDoc = {
     operationId = "postCollectionImage"
     summary = "Posts a new image for the provided collection."
