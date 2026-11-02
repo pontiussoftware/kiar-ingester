@@ -32,6 +32,7 @@ import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Paths
 import java.time.Instant
+import java.util.*
 
 val getListCollectionsDoc: RouteDoc = {
     operationId = "getCollections"
@@ -301,7 +302,7 @@ suspend fun postUploadImageForCollection(call: ApplicationCall) {
     val files = call.uploadedFiles()
 
     /* Make sure that a file has been uploaded. */
-    if (files.isEmpty()) throw ErrorStatusException(401, "Uploaded file is missing.")
+    if (files.isEmpty()) throw ErrorStatusException(400, "Uploaded file is missing.")
 
     try {
 
@@ -316,12 +317,12 @@ suspend fun postUploadImageForCollection(call: ApplicationCall) {
         collection to deployments
     }
 
-    /* Define file names. */
-    val filename = "${collection.uuid}-${System.currentTimeMillis()}.jpg"
-
     /* Process images. */
-    val newImages = collection.images.toMutableList()
+    val addedImages = mutableListOf<String>()
     for (f in files) {
+        /* Define file name; unique per file, so that multiple files in one request do not overwrite each other. */
+        val filename = "${collection.uuid}-${UUID.randomUUID()}.jpg"
+
         /* Open image. */
         val image = try {
             SafeImageLoader.load(f.path)
@@ -355,13 +356,15 @@ suspend fun postUploadImageForCollection(call: ApplicationCall) {
         }
 
         /* Update image names. */
-        newImages.add(filename)
+        addedImages.add(filename)
     }
 
-    /* Update collection. */
+    /* Update collection; re-reads the image list in the same transaction, so that concurrent uploads do not drop each other's entries. */
     transaction {
+        val current = Collections.select(Collections.images).where { Collections.id eq collectionId }.firstOrNull()?.get(Collections.images)
+            ?: throw ErrorStatusException(404, "Collection with ID $collectionId could not be found.")
         Collections.update({ Collections.id eq collectionId }) { update ->
-            update[images] = newImages.toTypedArray()
+            update[images] = current + addedImages
             update[modified] = Instant.now()
         }
     }
