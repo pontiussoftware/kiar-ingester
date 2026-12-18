@@ -18,6 +18,9 @@ import java.nio.file.StandardOpenOption
 import java.time.Instant
 
 
+/** Maximum size in bytes of a single upload request (one chunk). The dashboard uploads in chunks far below this. */
+private const val MAX_CHUNK_BYTES = 1024L * 1024 * 1024
+
 val uploadDoc: RouteDoc = {
     operationId = "putUpload"
     summary = "Uploads a file for the given job."
@@ -60,7 +63,15 @@ suspend fun upload(call: ApplicationCall, config: Config) {
     }
 
     /* Make sure that one file has been uploaded. */
-    val upload = call.uploadedFiles("file").firstOrNull() ?: throw ErrorStatusException(401, "Uploaded file is missing.")
+    val upload = call.uploadedFiles("file", maxFileBytes = MAX_CHUNK_BYTES, maxFiles = 1).firstOrNull() ?: throw ErrorStatusException(401, "Uploaded file is missing.")
+
+    /* The input file as a whole must stay below the configured limit; chunks are appended to what is already there. */
+    val target = ingestPath.resolve("$jobId.job")
+    val existing = if (first || !Files.exists(target)) 0L else Files.size(target)
+    if (existing + Files.size(upload.path) > config.maxJobUploadBytes) {
+        upload.delete()
+        throw ErrorStatusException(413, "Uploaded file is too large; at most ${config.maxJobUploadBytes} bytes allowed.")
+    }
 
     /* Create or re-use output file. TODO: In case of an error, we need a way to recover here. */
     val outputStream = if (first) {

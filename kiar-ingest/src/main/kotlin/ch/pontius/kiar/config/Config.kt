@@ -39,6 +39,9 @@ data class Config(
     /** Number of input files to retain. */
     val inputRetentionCount: Int = 1,
 
+    /** Maximum size in bytes of a job's input file as uploaded through the dashboard (all chunks together). Defaults to 20 GiB. */
+    val maxJobUploadBytes: Long = 20L * 1024 * 1024 * 1024,
+
     /**
      * Whether the session cookie is marked 'Secure' (only sent over HTTPS). Enable this whenever the dashboard is served
      * over TLS (typically behind a reverse proxy); leave it disabled only for plain-HTTP development setups.
