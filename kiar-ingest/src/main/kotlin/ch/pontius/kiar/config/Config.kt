@@ -55,6 +55,14 @@ data class Config(
     val secureCookies: Boolean = false,
 
     /**
+     * Whether the client address is taken from the X-Forwarded-* headers. Enable this only when the server is reachable
+     * exclusively through a reverse proxy that sets these headers; the address of the last proxy hop is used, since
+     * earlier values can be set by the client. When disabled, the address of the TCP connection is used, which behind a
+     * proxy is the same for all clients (and makes the login throttle count them as one).
+     */
+    val trustForwardedHeaders: Boolean = false,
+
+    /**
      * Origins (e.g. "http://localhost:4200") that may call the API cross-origin with credentials. The dashboard is served
      * from the same origin as the API, so this is only needed for development (e.g. the Angular dev server). When empty,
      * CORS is disabled entirely.
