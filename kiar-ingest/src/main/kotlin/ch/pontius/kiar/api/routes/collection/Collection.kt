@@ -2,6 +2,7 @@ package ch.pontius.kiar.api.routes.collection
 
 import ch.pontius.kiar.api.model.collection.ObjectCollection
 import ch.pontius.kiar.api.model.collection.PaginatedObjectCollectionResult
+import ch.pontius.kiar.api.model.config.image.ImageDeployment
 import ch.pontius.kiar.api.model.config.image.ImageFormat
 import ch.pontius.kiar.api.model.status.ErrorStatusException
 import ch.pontius.kiar.api.model.status.SuccessStatus
@@ -30,6 +31,7 @@ import org.jetbrains.exposed.v1.jdbc.*
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import java.io.IOException
 import java.nio.file.Files
+import java.nio.file.InvalidPathException
 import java.nio.file.Path
 import java.nio.file.Paths
 import java.time.Instant
@@ -116,7 +118,7 @@ suspend fun postCreateCollection(call: ApplicationCall) {
             insert[institutionId] = request.institution?.id ?: throw ErrorStatusException(400, "Must specify a valid institution ID.")
             insert[publish] = request.publish
             insert[filters] = request.filters.toTypedArray()
-            insert[images] = request.images.toTypedArray()
+            insert[images] = emptyArray() /* Images are only added through the upload endpoint, which names the files itself. */
         }.value
         request.copy(id = collectionId)
     }
@@ -176,6 +178,21 @@ suspend fun putUpdateCollection(call: ApplicationCall) {
     }
 }
 
+/**
+ * Resolves the file of a collection image within the given [ImageDeployment].
+ *
+ * @return The [Path], or null if the name does not denote a file directly inside the deployment's collection folder.
+ */
+private fun imagePath(deployment: ImageDeployment, imageName: String): Path? {
+    val folder = Paths.get(deployment.path).resolve("collections").resolve(deployment.name).toAbsolutePath().normalize()
+    val path = try {
+        folder.resolve(imageName).normalize()
+    } catch (_: InvalidPathException) {
+        return null
+    }
+    return if (path.parent == folder) path else null
+}
+
 val getImageForCollectionDoc: RouteDoc = {
     operationId = "getCollectionImage"
     summary = "Gets the preview image for the provided collection."
@@ -207,7 +224,7 @@ suspend fun getImageForCollection(call: ApplicationCall) {
     }
 
     /* Construct image path. */
-    val path = Paths.get(deployment.path).resolve("collections").resolve(deployment.name).resolve(imageName)
+    val path = imagePath(deployment, imageName) ?: throw ErrorStatusException(404, "No image named '$imageName' found for collection with ID $collectionId.")
     if (!Files.exists(path)) {
         throw ErrorStatusException(404, "No image found for institution with ID $collectionId; missing file.")
     }
@@ -262,7 +279,7 @@ suspend fun deleteImageForCollection(call: ApplicationCall) {
             }
 
             /* Obtain deployment path. */
-            deployments.map { Paths.get(it.path).resolve("collections").resolve(it.name).resolve(imageName) }.toList()
+            deployments.mapNotNull { imagePath(it, imageName) }
         } else {
             emptyList()
         }
