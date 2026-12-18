@@ -25,6 +25,7 @@ import io.ktor.server.plugins.*
 import io.ktor.server.plugins.contentnegotiation.*
 import io.ktor.server.plugins.cors.routing.*
 import io.ktor.server.plugins.defaultheaders.*
+import io.ktor.server.plugins.forwardedheaders.*
 import io.ktor.server.plugins.statuspages.*
 import io.ktor.server.plugins.swagger.*
 import io.ktor.server.request.*
@@ -145,6 +146,13 @@ fun Application.kiar(config: Config) {
             cookie.maxAgeInSeconds = null /* Session cookie (no Max-Age); the server-side session expires after 30 minutes of inactivity. */
             cookie.encoding = CookieEncoding.RAW
             cookie.extensions["SameSite"] = "Lax"
+        }
+    }
+
+    /* Behind a trusted reverse proxy, take the client address from the header the proxy sets (the last hop; earlier values are client-supplied). */
+    if (config.trustForwardedHeaders) {
+        install(XForwardedHeaders) {
+            useLastProxy()
         }
     }
 

@@ -7,5 +7,6 @@
   "jobLogRetentionDays": 30,
   "inputRetentionCount": 1,
   "secureCookies": false,
+  "trustForwardedHeaders": false,
   "allowedOrigins": []
 }

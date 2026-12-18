@@ -27,6 +27,9 @@ services:
       KIAR_INPUT_RETENTION_COUNT: ${KIAR_INPUT_RETENTION_COUNT:-1}
       # Set to true when the dashboard is served over HTTPS (e.g. behind a TLS-terminating reverse proxy).
       KIAR_SECURE_COOKIES: ${KIAR_SECURE_COOKIES:-false}
+      # Set to true only when the container is reachable exclusively through a reverse proxy that sets X-Forwarded-For;
+      # the login throttle then counts per client instead of treating all clients as the proxy.
+      KIAR_TRUST_FORWARDED_HEADERS: ${KIAR_TRUST_FORWARDED_HEADERS:-false}
     volumes:
       # Configuration (config.json). Generated on first start if the folder is empty.
       - ${KIAR_CONFIG_DIR:-./data/config}:/config
