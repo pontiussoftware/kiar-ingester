@@ -21,6 +21,12 @@ data class Config(
     /** The port to start the web server under.*/
     val webPort: Int = 7070,
 
+    /**
+     * Number of requests per minute a single client address may send to the public OAI-PMH and SRU endpoints; further
+     * requests are answered with HTTP 429 until the minute is over. 0 disables the limit.
+     */
+    val publicRateLimitPerMinute: Int = 600,
+
     /** Path to database folder. */
     @Serializable(with = PathSerializer::class)
     val dbPath: Path,

@@ -1,6 +1,7 @@
 package ch.pontius.kiar.servers.sru
 
 import ch.pontius.kiar.api.model.config.solr.ApacheSolrConfig
+import ch.pontius.kiar.api.model.status.ErrorStatusException
 import ch.pontius.kiar.api.model.config.solr.CollectionType
 import ch.pontius.kiar.database.config.SolrCollections
 import ch.pontius.kiar.database.config.SolrConfigs
@@ -38,6 +39,9 @@ class SruServer {
         /** The maximum number of records returned per SRU request. */
         const val MAX_RECORDS = 100
 
+        /** The highest record position a client may page to. Apache Solr has to collect and sort every record up to the requested position, so deep pages are expensive. */
+        const val MAX_START_RECORD = 10_000
+
         /** The Solr full-text field (a copy field on the Solr side) that SRU queries run against. */
         private const val FULLTEXT_FIELD = "_fulltext_"
 
@@ -74,6 +78,9 @@ class SruServer {
         /* Clamp paging parameters; both are client-controlled. SRU's startRecord is 1-based, Solr's start is 0-based. */
         val rows = pageSize.coerceIn(1, MAX_RECORDS)
         val startRecord = startRecord.coerceAtLeast(1)
+        if (startRecord > MAX_START_RECORD) {
+            throw ErrorStatusException(400, "Parameter 'startRecord' must not exceed $MAX_START_RECORD; narrow the query instead.")
+        }
 
         val response = try {
             /* Prepare Apache Solr query. */

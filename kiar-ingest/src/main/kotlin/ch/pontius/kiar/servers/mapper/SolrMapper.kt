@@ -1,5 +1,6 @@
 package ch.pontius.kiar.servers.mapper
 
+import ch.pontius.kiar.ingester.solrj.Field
 import org.apache.solr.common.SolrDocument
 import org.w3c.dom.Document
 import org.w3c.dom.Element
@@ -14,6 +15,9 @@ import org.w3c.dom.Node
 object SolrMapper: Mapper {
     /** The [DCMapper] returns the [Formats.SOLR] format. */
     override val format: Formats = Formats.SOLR
+
+    /** Bookkeeping fields of the ingest that are of no use to a harvester and are left out of the output. */
+    private val INTERNAL_FIELDS = setOf(Field.PARTICIPANT.solr, Field.PUBLISH_TO.solr, "_version_")
 
     /**
      * Maps the provided [SolrDocument] to an EDM element.
@@ -30,6 +34,7 @@ object SolrMapper: Mapper {
 
         /* Iterate through all fields in the SolrDocument, */
         document.fieldNames.forEach { fieldName ->
+            if (fieldName in INTERNAL_FIELDS) return@forEach
             val fieldValues = document.getFieldValues(fieldName)
             if (fieldValues != null) {
                 if (fieldValues.size == 1) {
