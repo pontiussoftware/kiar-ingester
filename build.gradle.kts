@@ -9,7 +9,7 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization") version "2.5.0"
 
     /* OpenAPI Generator for Frontend internal API generation. */
-    id ("org.openapi.generator") version "7.25.0"
+    id ("org.openapi.generator") version "7.28.0"
 
     /* Download plugin to load OAS. */
     id ("de.undercouch.download") version "5.7.0"

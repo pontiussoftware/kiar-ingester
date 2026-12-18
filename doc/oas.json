@@ -3696,6 +3696,61 @@
                 }
             }
         },
+        "/api/solr/collections": {
+            "get": {
+                "operationId": "getListSolrCollections",
+                "tags": [
+                    "Config",
+                    "Apache Solr"
+                ],
+                "summary": "Lists all available Apache Solr collections.",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/ApacheSolrCollection"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorStatus"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorStatus"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Server Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorStatus"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/solr": {
             "post": {
                 "operationId": "postCreateSolrConfig",
@@ -3783,61 +3838,6 @@
                                     "type": "array",
                                     "items": {
                                         "$ref": "#/components/schemas/ApacheSolrConfig"
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ErrorStatus"
-                                }
-                            }
-                        }
-                    },
-                    "403": {
-                        "description": "Forbidden",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ErrorStatus"
-                                }
-                            }
-                        }
-                    },
-                    "500": {
-                        "description": "Server Error",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ErrorStatus"
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/api/solr/collections": {
-            "get": {
-                "operationId": "getListSolrCollections",
-                "tags": [
-                    "Config",
-                    "Apache Solr"
-                ],
-                "summary": "Lists all available Apache Solr collections.",
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "array",
-                                    "items": {
-                                        "$ref": "#/components/schemas/ApacheSolrCollection"
                                     }
                                 }
                             }
