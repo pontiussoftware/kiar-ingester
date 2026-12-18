@@ -52,7 +52,9 @@ suspend fun listJobTemplates(call: ApplicationCall) {
             }
         }
 
-        query.orderBy(JobTemplates.name).map { it.toJobTemplate() }
+        query.orderBy(JobTemplates.name).map { it.toJobTemplate() }.let { templates ->
+            if (user.role == Role.ADMINISTRATOR) templates else templates.map { it.withoutInternals() }
+        }
     }
 
     /* Return results. */
@@ -121,9 +123,10 @@ suspend fun getJobTemplate(call: ApplicationCall) {
     val templateId = call.pathParam("id").toIntOrNull() ?: throw ErrorStatusException(400, "Malformed job template ID.")
     val template = transaction {
         val template =  JobTemplates.getById(templateId) ?: throw ErrorStatusException(404, "Job template with ID $templateId could not be found.")
-        call.currentUser().requireParticipant(template.participantName, "Job template with ID $templateId cannot be accessed by current user.")
+        val user = call.currentUser()
+        user.requireParticipant(template.participantName, "Job template with ID $templateId cannot be accessed by current user.")
         val transformers = Transformers.getByJobTemplateId(templateId)
-        template.copy(transformers = transformers)
+        template.copy(transformers = transformers).let { if (user.role == Role.ADMINISTRATOR) it else it.withoutInternals() }
     }
     call.respond(template)
 }

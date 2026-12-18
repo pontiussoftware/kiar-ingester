@@ -4,6 +4,7 @@ import ch.pontius.kiar.api.model.job.*
 import ch.pontius.kiar.api.model.status.ErrorStatusException
 import ch.pontius.kiar.api.model.status.SuccessStatus
 import ch.pontius.kiar.api.model.user.Role
+import ch.pontius.kiar.api.model.user.User
 import ch.pontius.kiar.api.openapi.*
 import ch.pontius.kiar.database.config.JobTemplates
 import ch.pontius.kiar.database.institutions.Institutions
@@ -20,6 +21,11 @@ import org.jetbrains.exposed.v1.core.*
 import org.jetbrains.exposed.v1.jdbc.*
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import java.time.Instant
+
+/**
+ * Returns this [Job] as the given [User] may see it: everyone but administrators gets the job template without its internals.
+ */
+private fun Job.forUser(user: User): Job = if (user.role == Role.ADMINISTRATOR) this else this.copy(template = this.template?.withoutInternals())
 
 val getActiveJobsDoc: RouteDoc = {
     operationId = "getActiveJobs"
@@ -57,7 +63,7 @@ suspend fun getActiveJobs(call: ApplicationCall, server: IngesterServer) {
         }
 
         query.count() to query.orderBy(Jobs.modified, SortOrder.DESC).offset(page.toLong() * pageSize).limit(pageSize).map {
-            val job = it.toJob()
+            val job = it.toJob().forUser(currentUser)
             val context = server.getContext(job.id!!)
             if (context != null) {
                 job.processed = context.processed
@@ -108,7 +114,7 @@ suspend fun getInactiveJobs(call: ApplicationCall) {
         }
 
         query.count() to query.orderBy(Jobs.modified, SortOrder.DESC).offset(page.toLong() * pageSize).limit(pageSize).map {
-            val job = it.toJob()
+            val job = it.toJob().forUser(currentUser)
             val count = JobLogs.selectAll().where { JobLogs.jobId eq job.id!! }.count()
             job.copy(logEntries = count)
         }
@@ -232,7 +238,7 @@ suspend fun createJob(call: ApplicationCall) {
         Job(
             id = jobId,
             name =  if (request.jobName.isNullOrEmpty()) { (template.name + "-${System.currentTimeMillis()}") } else { request.jobName },
-            template = template,
+            template = if (currentUser.role == Role.ADMINISTRATOR) template else template.withoutInternals(),
             source =  JobSource.WEB,
             status = JobStatus.CREATED,
             createdAt = Instant.now().toEpochMilli(),
