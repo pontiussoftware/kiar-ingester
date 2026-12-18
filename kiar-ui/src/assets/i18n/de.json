@@ -101,14 +101,16 @@
   "profile": {
     "title": "Benutzerprofil",
     "labels": {
-      "currentPassword": "Aktuelles Passwort"
+      "currentPassword": "Aktuelles Passwort",
+      "newPassword": "Neues Passwort"
     },
     "placeholders": {
+      "currentPassword": "Nur nötig, um ein neues Passwort zu setzen",
       "passwordMinLength": "Mindestens 8 Zeichen"
     },
     "errors": {
       "invalidEmail": "Keine gültige E-Mail-Adresse.",
-      "currentPasswordRequired": "Geben Sie Ihr aktuelles Passwort ein, um die Änderungen zu speichern.",
+      "currentPasswordRequired": "Geben Sie Ihr aktuelles Passwort ein, um ein neues zu setzen.",
       "passwordTooShort": "Das Passwort muss mindestens 8 Zeichen lang sein.",
       "passwordMismatch": "Die Passwörter stimmen nicht überein."
     },

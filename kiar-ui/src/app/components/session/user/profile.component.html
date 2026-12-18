@@ -26,7 +26,7 @@
 
     <mat-form-field [style.width]="'100%'">
       <mat-label>{{ 'profile.labels.currentPassword' | translate }}</mat-label>
-      <input type="password" matInput autocomplete="current-password" formControlName="currentPassword" />
+      <input type="password" matInput autocomplete="current-password" [placeholder]="'profile.placeholders.currentPassword' | translate" formControlName="currentPassword" />
       @if (formControl.get('currentPassword')?.hasError('required')) {
         <mat-error>{{ 'profile.errors.currentPasswordRequired' | translate }}</mat-error>
       }
@@ -34,8 +34,8 @@
 
     <div formGroupName="password">
       <mat-form-field [style.width]="'100%'">
-        <mat-label>{{ 'common.label.password' | translate }}</mat-label>
-        <input type="password" matInput [placeholder]="'profile.placeholders.passwordMinLength' | translate" formControlName="passwordFirst" />
+        <mat-label>{{ 'profile.labels.newPassword' | translate }}</mat-label>
+        <input type="password" matInput autocomplete="new-password" [placeholder]="'profile.placeholders.passwordMinLength' | translate" formControlName="passwordFirst" />
         @if (formControl.get('password')?.get('passwordFirst')?.hasError('minlength')) {
           <mat-error>{{ 'profile.errors.passwordTooShort' | translate }}</mat-error>
         }
@@ -43,8 +43,8 @@
 
       <mat-form-field [style.width]="'100%'">
         <mat-label>{{ 'common.label.passwordRepeat' | translate }}</mat-label>
-        <input type="password" matInput [placeholder]="'profile.placeholders.passwordMinLength' | translate" formControlName="passwordSecond"  />
-        @if (formControl.get('password')?.hasError('notSame')) {
+        <input type="password" matInput autocomplete="new-password" formControlName="passwordSecond"  />
+        @if (formControl.get('password')?.get('passwordSecond')?.hasError('notSame')) {
           <mat-error>{{ 'profile.errors.passwordMismatch' | translate }}</mat-error>
         }
       </mat-form-field>

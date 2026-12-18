@@ -101,14 +101,16 @@
   "profile": {
     "title": "User profile",
     "labels": {
-      "currentPassword": "Current password"
+      "currentPassword": "Current password",
+      "newPassword": "New password"
     },
     "placeholders": {
+      "currentPassword": "Only needed to set a new password",
       "passwordMinLength": "Minimum of 8 characters"
     },
     "errors": {
       "invalidEmail": "Not a valid e-mail address.",
-      "currentPasswordRequired": "Enter your current password to save the changes.",
+      "currentPasswordRequired": "Enter your current password to set a new one.",
       "passwordTooShort": "Password must have at least 8 characters.",
       "passwordMismatch": "Passwords do not match."
     },
