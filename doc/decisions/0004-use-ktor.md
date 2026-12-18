@@ -10,9 +10,7 @@
 
 ## Context
 
-The API was built on Javalin until 2026-09, with annotation-based OpenAPI generation (kapt). Commits 90dcc3c and 1be3fba (PR #4) replaced it with Ktor 3.5 as a one-to-one port of all 65 handlers, keeping the same paths, status codes, JSON shapes and operation IDs. The rest of the backend already used Kotlin coroutines (the ingest pipeline is a `Flow`, ADR-0007) and kotlinx.serialization.
-
-*To confirm:* the reasons for the migration are not recorded in the PR. The ones below are reconstructed from the code. Please correct them if the real drivers were different, for example Javalin's development or its OpenAPI plugin.
+The API was built on Javalin until 2026-09, with annotation-based OpenAPI generation (kapt). Commits 90dcc3c and 1be3fba (PR #4) replaced it with Ktor 3.5 as a one-to-one port of all 65 handlers, keeping the same paths, status codes, JSON shapes and operation IDs. The rest of the backend already used Kotlin coroutines (the ingest pipeline is a `Flow`, ADR-0007) and kotlinx.serialization. There was no specific problem with Javalin. The deciding factor was that Ktor is the HTTP framework of the Kotlin ecosystem itself (JetBrains, coroutines, kotlinx.serialization), so it integrates better with the rest of the backend.
 
 ## Decision
 
@@ -32,5 +30,5 @@ We use Ktor (Netty engine) as the HTTP framework. Handlers are `suspend` functio
 
 ## Alternatives considered
 
-- **Stay on Javalin**: rejected. See *To confirm* above.
+- **Stay on Javalin**: workable, but rejected. Javalin is a Java-first framework with Kotlin support, and its OpenAPI generation needed kapt.
 - **Spring Boot**: not chosen. It is a heavier framework and programming model than a single-process service needs.

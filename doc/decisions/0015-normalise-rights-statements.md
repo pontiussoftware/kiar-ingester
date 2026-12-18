@@ -36,6 +36,6 @@ The `RIGHTS` transformer (`ingester/processors/transformers/RightsTransformer.kt
 - **Pass rights through as free text**: rejected, because it isn't machine-readable and is unusable for EDM.
 - **Reject documents without rights**: not chosen, because it would withhold large parts of some exports. `CNE` states the uncertainty honestly.
 
-*To confirm:* should the aliases move into master data (configuration as data, ADR-0006)?
+*To confirm:* the statements and the aliases are hard-coded in Kotlin (`RightStatement.DEFAULT`, the `init` block of `RightsTransformer`) and are only served read-only through `GET /api/masterdata/rightstatements`. Should the aliases move into a database table that administrators can edit, like the rest of the configuration (ADR-0006)? Or should they stay in code, because new wordings are rare and a change should be reviewed?
 
-*Found while writing this record:* in `RightStatement.DEFAULT`, the URLs of `CC0` (the Public Domain Mark URL) and `PDM` (the CC0 URL) are swapped, and `InC` is listed twice. This is a bug to fix separately, not part of this decision.
+*Found while writing this record:* in `RightStatement.DEFAULT`, the URLs of `CC0` (the Public Domain Mark URL) and `PDM` (the CC0 URL) are swapped, and `InC` is listed twice. This is a bug, fixed separately in #48.

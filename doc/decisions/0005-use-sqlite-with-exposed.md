@@ -10,9 +10,7 @@
 
 ## Context
 
-KIAR Ingester stores users, institutions, configuration, job templates, jobs and job logs locally. Until 2025-10 this data lived in JetBrains Xodus, an embedded key-value/entity store. PR #3 (commits 44b0686 and c368b02) moved it to SQLite, with one-off migration code that has since been removed.
-
-*To confirm:* the PR doesn't record why. Likely reasons are a relational model with foreign keys, the ability to inspect and repair data with standard SQL tools, and Xodus's uncertain future. Please confirm or correct.
+KIAR Ingester stores users, institutions, configuration, job templates, jobs and job logs locally. Until 2025-10 this data lived in JetBrains Xodus, an embedded key-value/entity store. PR #3 (commits 44b0686 and c368b02) moved it to SQLite, with one-off migration code that has since been removed. The move was made because JetBrains deprecated Xodus, and SQLite is the more solid option for an embedded store: it is mature, widely used and well supported by tools.
 
 ## Decision
 
@@ -22,6 +20,7 @@ We store all local state in one SQLite database, accessed through Exposed's JDBC
 
 **Positive**
 
+- A mature, maintained storage engine in place of a deprecated one.
 - One file to back up. Referential integrity is enforced by the database, and the data can be read with any SQLite tool.
 - No database server to operate.
 
@@ -32,5 +31,5 @@ We store all local state in one SQLite database, accessed through Exposed's JDBC
 
 ## Alternatives considered
 
-- **Keep Xodus**: rejected (see *To confirm* above).
+- **Keep Xodus**: rejected, because it is deprecated by JetBrains and has no future maintenance.
 - **PostgreSQL**: not chosen, because it adds a server to operate for data that fits comfortably in an embedded store.

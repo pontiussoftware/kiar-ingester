@@ -26,11 +26,11 @@ The public endpoints `GET/POST /api/{collection}/oai-pmh` and `GET /api/{collect
 **Negative**
 
 - Harvesters depend on Solr's availability and load. Rate limits and bounded paging protect it (#13).
-- Every record's `datestamp` (and `earliestDatestamp`) is the constant `2024-01-01` (`OaiServer.kt`), so selective harvesting by date doesn't work: harvesters have to harvest in full. With the full refresh (ADR-0009) there is no change date to report.
-  *To confirm:* is full harvesting acceptable, or should `datestamp` come from a field set at ingest?
+- Selective harvesting by date isn't supported. Every record's `datestamp` (and `earliestDatestamp`) is the constant `2024-01-01` (`OaiServer.kt`), so harvesters always harvest in full. This follows from the full refresh (ADR-0009): entries are replaced in batches, so there is no meaningful change date per record.
 - Resumption tokens don't survive a restart.
 
 ## Alternatives considered
 
 - **A local record store for publication**: rejected, because it would be a second copy to keep consistent.
+- **Per-record datestamps for selective harvesting**: rejected. Under purge and replace, every record would carry the date of the last ingest, which tells a harvester nothing.
 - **Using Solr's own handlers for publication**: rejected, because Solr doesn't speak OAI-PMH/SRU or EDM, and exposing Solr would leak internal fields.
