@@ -181,6 +181,16 @@
                                 }
                             }
                         }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorStatus"
+                                }
+                            }
+                        }
                     }
                 }
             },
@@ -4914,6 +4924,12 @@
                         "type": "string"
                     },
                     "password": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "currentPassword": {
                         "type": [
                             "string",
                             "null"

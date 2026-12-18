@@ -1,7 +1,7 @@
 import {AfterViewInit, Component, inject} from "@angular/core";
 import {TranslatePipe, TranslateService} from "@ngx-translate/core";
 import {FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators} from "@angular/forms";
-import {Role, SessionService, SessionStatus, User} from "../../../../../openapi";
+import {SessionService, SessionStatus, User} from "../../../../../openapi";
 import {Observer} from "rxjs";
 import {MatSnackBar, MatSnackBarConfig} from "@angular/material/snack-bar";
 import {PASSWORD_VALIDATOR} from "../../../utilities/password";
@@ -32,11 +32,15 @@ export class ProfileComponent implements AfterViewInit {
     email: new FormControl('', [Validators.email]),
     role: new FormControl({value: '', disabled: true}, [Validators.required]),
     institution: new FormControl({value: '', disabled: true}, [Validators.required]),
+    currentPassword: new FormControl('', [Validators.required]),
     password: new FormGroup({
       passwordFirst: new FormControl(''),
       passwordSecond: new FormControl('')
     },{ validators: PASSWORD_VALIDATOR })
   })
+
+  /** The {@link User} as last loaded from the server. */
+  private user: User | null = null
 
   ngAfterViewInit() {
     this.reload()
@@ -47,6 +51,7 @@ export class ProfileComponent implements AfterViewInit {
    */
   public reload() {
     this.service.getUser().subscribe(u => {
+      this.user = u
       this.formControl.get('id')?.setValue(u.id)
       this.formControl.get('username')?.setValue(u.username)
       this.formControl.get('email')?.setValue(u.email)
@@ -59,25 +64,24 @@ export class ProfileComponent implements AfterViewInit {
    * Submits update user data to the server.
    */
   public update() {
-    if (this.formControl.valid) {
+    if (this.formControl.valid && this.user) {
         const observer = {
           next: (value) => {
             this.snackBar.open(this.translate.instant('profile.messages.updated'), this.translate.instant('common.action.dismiss'), { duration: 2000 } as MatSnackBarConfig)
+            this.formControl.get('currentPassword')?.reset('')
           },
           error: (err) => {
             this.snackBar.open(this.translate.instant('profile.messages.updateFailed', {error: err?.error?.description}), this.translate.instant('common.action.dismiss'), { duration: 2000 } as MatSnackBarConfig)
           }
         } as Observer<SessionStatus>
 
+        /* The server expects the complete user object; only e-mail and password are taken from the form. */
         this.service.putUpdateCurrentUser({
-          id: this.formControl.get('id')?.value,
-          username: this.formControl.get('username')?.value,
+          ...this.user,
           email: this.formControl.get('email')?.value,
-          role: this.formControl.get('role')?.value as Role,
           password: this.formControl.get('password')?.get('passwordFirst')?.value,
-          institution: this.formControl.get('institution')?.value,
-          active: true
-        } as User).subscribe(observer)
+          currentPassword: this.formControl.get('currentPassword')?.value
+        }).subscribe(observer)
       }
     }
 }

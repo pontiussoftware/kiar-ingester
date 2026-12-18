@@ -9,30 +9,33 @@
  */
 /* tslint:disable:no-unused-variable member-ordering */
 
-import {Inject, Injectable, Optional} from '@angular/core';
-import {HttpClient, HttpContext, HttpEvent, HttpParams, HttpResponse} from '@angular/common/http';
-import {Observable} from 'rxjs';
-import {OpenApiHttpParams, QueryParamStyle} from '../query.params';
+import { Inject, Injectable, Optional }                      from '@angular/core';
+import { HttpClient, HttpHeaders, HttpParams,
+         HttpResponse, HttpEvent, HttpContext 
+        }       from '@angular/common/http';
+import { Observable }                                        from 'rxjs';
+import { OpenApiHttpParams, QueryParamStyle } from '../query.params';
 
 // @ts-ignore
-import {CreateJobRequest} from '../model/createJobRequest';
+import { CreateJobRequest } from '../model/createJobRequest';
 // @ts-ignore
-import {ErrorStatus} from '../model/errorStatus';
+import { ErrorStatus } from '../model/errorStatus';
 // @ts-ignore
-import {Job} from '../model/job';
+import { Job } from '../model/job';
 // @ts-ignore
-import {JobTemplate} from '../model/jobTemplate';
+import { JobTemplate } from '../model/jobTemplate';
 // @ts-ignore
-import {PaginatedJobLogResult} from '../model/paginatedJobLogResult';
+import { PaginatedJobLogResult } from '../model/paginatedJobLogResult';
 // @ts-ignore
-import {PaginatedJobResult} from '../model/paginatedJobResult';
+import { PaginatedJobResult } from '../model/paginatedJobResult';
 // @ts-ignore
-import {SuccessStatus} from '../model/successStatus';
+import { SuccessStatus } from '../model/successStatus';
 
 // @ts-ignore
-import {BASE_PATH, COLLECTION_FORMATS} from '../variables';
-import {Configuration} from '../configuration';
-import {BaseService} from '../api.base.service';
+import { BASE_PATH, COLLECTION_FORMATS }                     from '../variables';
+import { Configuration }                                     from '../configuration';
+import { BaseService } from '../api.base.service';
+
 
 
 @Injectable({

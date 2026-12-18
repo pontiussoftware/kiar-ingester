@@ -100,11 +100,15 @@
   },
   "profile": {
     "title": "User profile",
+    "labels": {
+      "currentPassword": "Current password"
+    },
     "placeholders": {
       "passwordMinLength": "Minimum of 8 characters"
     },
     "errors": {
       "invalidEmail": "Not a valid e-mail address.",
+      "currentPasswordRequired": "Enter your current password to save the changes.",
       "passwordTooShort": "Password must have at least 8 characters.",
       "passwordMismatch": "Passwords do not match."
     },

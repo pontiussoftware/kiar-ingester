@@ -60,6 +60,9 @@ import kotlin.time.Duration.Companion.minutes
  */
 private val logger: KLogger by lazy { KotlinLogging.logger {} }
 
+/** The storage that holds the server-side sessions; they expire after 30 minutes of inactivity. */
+val SESSION_STORAGE = CaffeineSessionStorage(Duration.ofMinutes(30))
+
 /** The name of the session cookie. */
 const val SESSION_COOKIE = "SESSIONID"
 
@@ -159,7 +162,7 @@ fun Application.kiar(config: Config) {
 
     /* Server-side sessions identified by an opaque cookie. */
     install(Sessions) {
-        cookie<UserSession>(SESSION_COOKIE, CaffeineSessionStorage(Duration.ofMinutes(30))) {
+        cookie<UserSession>(SESSION_COOKIE, SESSION_STORAGE) {
             cookie.path = "/"
             cookie.httpOnly = true
             cookie.secure = config.secureCookies

@@ -24,6 +24,14 @@
       <input type="text" matInput [placeholder]="'common.label.institution' | translate" formControlName="institution" />
     </mat-form-field>
 
+    <mat-form-field [style.width]="'100%'">
+      <mat-label>{{ 'profile.labels.currentPassword' | translate }}</mat-label>
+      <input type="password" matInput autocomplete="current-password" formControlName="currentPassword" />
+      @if (formControl.get('currentPassword')?.hasError('required')) {
+        <mat-error>{{ 'profile.errors.currentPasswordRequired' | translate }}</mat-error>
+      }
+    </mat-form-field>
+
     <div formGroupName="password">
       <mat-form-field [style.width]="'100%'">
         <mat-label>{{ 'common.label.password' | translate }}</mat-label>

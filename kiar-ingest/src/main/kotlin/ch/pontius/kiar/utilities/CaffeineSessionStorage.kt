@@ -10,7 +10,7 @@ import java.time.Duration
  * This reproduces the behaviour of a servlet container's in-memory session store (idle timeout, sessions are lost on restart).
  *
  * @author Ralph Gasser
- * @version 1.0.0
+ * @version 1.1.0
  */
 class CaffeineSessionStorage(idleTimeout: Duration = Duration.ofMinutes(30)) : SessionStorage {
 
@@ -25,5 +25,18 @@ class CaffeineSessionStorage(idleTimeout: Duration = Duration.ofMinutes(30)) : S
 
     override suspend fun invalidate(id: String) {
         this.sessions.invalidate(id)
+    }
+
+    /**
+     * Invalidates all sessions whose serialized data matches the [predicate], except the one with the ID [except].
+     *
+     * @param except The ID of a session to keep, if any.
+     * @param predicate Decides, based on the serialized session data, whether a session is invalidated.
+     * @return The number of sessions that were invalidated.
+     */
+    fun invalidateWhere(except: String?, predicate: (String) -> Boolean): Int {
+        val ids = this.sessions.asMap().entries.filter { it.key != except && predicate(it.value) }.map { it.key }
+        this.sessions.invalidateAll(ids)
+        return ids.size
     }
 }
