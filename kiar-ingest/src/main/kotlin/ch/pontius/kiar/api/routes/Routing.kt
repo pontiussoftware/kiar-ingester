@@ -173,13 +173,12 @@ fun Route.configureApiRoutes(config: Config, server: IngesterServer, oaiServer: 
 
     /* Endpoint related to Apache Solr configurations. */
     authorized(Role.ADMINISTRATOR, Role.MANAGER) {
-        get("solr") { io { listSolrConfigurations(call) } }.describe(listSolrConfigurationsDoc)
-        route("solr") {
-            get("collections") { io { listSolrCollections(call) } }.describe(listSolrCollectionsDoc)
-            get("{id}") { io { getSolrConfig(call) } }.describe(getSolrConfigDoc)
-        }
+        /* Managers only need the collection names (institution and collection dialogs); server addresses and deployment paths are for administrators. */
+        get("solr/collections") { io { listSolrCollections(call) } }.describe(listSolrCollectionsDoc)
     }
     authorized(Role.ADMINISTRATOR) {
+        get("solr") { io { listSolrConfigurations(call) } }.describe(listSolrConfigurationsDoc)
+        get("solr/{id}") { io { getSolrConfig(call) } }.describe(getSolrConfigDoc)
         post("solr") { io { createSolrConfig(call) } }.describe(createSolrConfigDoc)
         route("solr/{id}") {
             put { io { updateSolrConfig(call) } }.describe(updateSolrConfigDoc)
