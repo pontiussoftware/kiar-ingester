@@ -70,6 +70,18 @@ val PUBLIC_RATE_LIMIT = RateLimitName("public")
 const val SECURITY_SCHEME = "CookieAuth"
 
 /**
+ * The content security policy of the dashboard: everything is loaded from the application itself. Inline styles are
+ * allowed because Angular Material sets them; images may be 'blob:' and 'data:' URLs because the dashboard shows
+ * images it fetched through the API.
+ */
+const val CONTENT_SECURITY_POLICY = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; " +
+    "font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+
+/** The content security policy of the Swagger UI, which loads its scripts and styles from unpkg.com and starts with an inline script. */
+const val SWAGGER_CONTENT_SECURITY_POLICY = "default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; " +
+    "img-src 'self' data: https://unpkg.com; font-src 'self' data: https://unpkg.com; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+
+/**
  * Entry point for KIAR Tools.
  */
 fun main(args: Array<String>) {
@@ -91,6 +103,9 @@ fun main(args: Array<String>) {
 
         /* Start Ktor web-server (if configured). */
         if (config.web) {
+            if (!config.secureCookies) {
+                logger.warn { "'secureCookies' is off: the session cookie is also sent over plain HTTP and no HSTS header is set. Turn it on when the application is served over HTTPS." }
+            }
             embeddedServer(Netty, port = config.webPort) { kiar(config) }.start(wait = true)
         }
     } catch (e: Throwable) {
@@ -166,6 +181,15 @@ fun Application.kiar(config: Config) {
         header("X-Frame-Options", "DENY")
         header("X-Content-Type-Options", "nosniff")
         header("Referrer-Policy", "same-origin")
+    }
+
+    /* Content security policy (the Swagger UI loads its scripts from a CDN and needs its own), and HSTS when the application is served over HTTPS. */
+    intercept(ApplicationCallPipeline.Plugins) {
+        val swagger = call.request.path().startsWith("/swagger-ui")
+        call.response.headers.append("Content-Security-Policy", if (swagger) SWAGGER_CONTENT_SECURITY_POLICY else CONTENT_SECURITY_POLICY)
+        if (config.secureCookies) {
+            call.response.headers.append("Strict-Transport-Security", "max-age=31536000")
+        }
     }
 
     /* CORS is only needed for cross-origin development setups; the SPA itself is served from the same origin as the API. */
