@@ -57,11 +57,11 @@ import kotlin.system.exitProcess
  */
 private val logger: KLogger by lazy { KotlinLogging.logger {} }
 
-/** The name of the session cookie. */
-const val SESSION_COOKIE = "SESSIONID"
-
 /** The storage that holds the server-side sessions; they expire after 30 minutes of inactivity. */
 val SESSION_STORAGE = CaffeineSessionStorage(Duration.ofMinutes(30))
+
+/** The name of the session cookie. */
+const val SESSION_COOKIE = "SESSIONID"
 
 /** The name of the OpenAPI security scheme describing the session cookie. */
 const val SECURITY_SCHEME = "CookieAuth"
