@@ -164,6 +164,9 @@ val postCreateInstitutionDoc: RouteDoc = {
 suspend fun postCreateInstitution(call: ApplicationCall) {
     val request = call.receiveOrThrow<Institution>()
 
+    /* Look up the coordinates before the transaction is opened: the lookup is a network call and must not hold a database transaction open. */
+    val geocoding = if (request.longitude == null || request.latitude == null) Geocoding.geocode(request.street, request.city, request.zip) else null
+
     /* Create new institution. */
     val institution = transaction {
         val institutionId = Institutions.insertAndGetId { new ->
@@ -189,7 +192,6 @@ suspend fun postCreateInstitution(call: ApplicationCall) {
 
             /* Store longitude and latitude. */
             if (request.longitude == null || request.latitude == null) {
-                val geocoding = Geocoding.geocode(request.street, request.city, request.zip)
                 if (geocoding != null) {
                     new[longitude] = geocoding.lon
                     new[latitude] = geocoding.lat
@@ -234,6 +236,9 @@ suspend fun putUpdateInstitution(call: ApplicationCall) {
     val institutionId = call.pathParam("id").toIntOrNull() ?: throw ErrorStatusException(400,"Malformed institution ID.")
     val request = call.receiveOrThrow<Institution>()
 
+    /* Look up the coordinates before the transaction is opened: the lookup is a network call and must not hold a database transaction open. */
+    val geocoding = if (request.longitude == null || request.latitude == null) Geocoding.geocode(request.street, request.city, request.zip) else null
+
     /* Update existing institution object. */
     transaction {
         val institutionName = Institutions.select(Institutions.name).where {
@@ -275,7 +280,6 @@ suspend fun putUpdateInstitution(call: ApplicationCall) {
 
             /* Update longitude and latitude. */
             if (request.longitude == null || request.latitude == null) {
-                val geocoding = Geocoding.geocode(request.street, request.city, request.zip)
                 if (geocoding != null) {
                     update[longitude] = geocoding.lon
                     update[latitude] = geocoding.lat
