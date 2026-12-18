@@ -25,7 +25,7 @@ private val logger: KLogger = KotlinLogging.logger {}
  */
 object SafeImageLoader {
 
-    /** Maximum number of pixels (width x height) an image may declare. 50 MP decodes to roughly 200 MB. */
+    /** Maximum number of pixels (width x height) an image may declare. 150 MP decodes to roughly 600 MB. */
     const val MAX_PIXELS: Long = 150_000_000L
 
     /** Maximum number of bytes read from a stream before giving up. */
@@ -85,15 +85,15 @@ object SafeImageLoader {
     /**
      * Reads the declared dimensions of the image at [path] via ImageIO (header only) and throws if they exceed [MAX_PIXELS].
      *
-     * Formats without an ImageIO reader on the classpath cannot be checked and are passed through.
+     * A file whose dimensions cannot be read (no ImageIO reader recognises it) is refused: decoding it unchecked would
+     * bypass the limit.
      */
     private fun checkDimensions(path: Path) {
-        val input = ImageIO.createImageInputStream(path.toFile()) ?: return
+        val input = ImageIO.createImageInputStream(path.toFile()) ?: throw IOException("Image $path could not be opened.")
         input.use { stream ->
             val readers = ImageIO.getImageReaders(stream)
             if (!readers.hasNext()) {
-                logger.debug { "No ImageIO reader for $path; dimensions cannot be checked before decoding." }
-                return
+                throw IOException("Unsupported or unrecognised image format; the dimensions cannot be checked before decoding.")
             }
             val reader = readers.next()
             try {
