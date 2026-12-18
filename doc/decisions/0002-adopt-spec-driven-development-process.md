@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Proposed (accepted when the introducing branch merges) |
+| **Status** | Accepted |
 | **Kind** | process |
 | **Date** | 2026-12-18 |
 | **Origin** | #46 |

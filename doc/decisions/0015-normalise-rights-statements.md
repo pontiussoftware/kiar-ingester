@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
+| **Status** | Accepted |
 | **Kind** | domain |
 | **Date** | 2026-12-18 |
 | **Origin** | backfilled (#46) |
@@ -19,6 +19,8 @@ The `RIGHTS` transformer (`ingester/processors/transformers/RightsTransformer.kt
 - A document without a rights value gets `CNE` (Copyright Not Evaluated).
 - A document with an unknown value is skipped and logged as a validation error.
 
+The statements and their aliases stay in code (`RightStatement.DEFAULT` and `RightsTransformer`), not in a database table. The vocabulary is a fixed standard, new wordings are rare, and a change to how rights are published should be reviewed like code. `GET /api/masterdata/rightstatements` serves the list read-only.
+
 ## Consequences
 
 **Positive**
@@ -28,14 +30,13 @@ The `RIGHTS` transformer (`ingester/processors/transformers/RightsTransformer.kt
 
 **Negative**
 
-- Aliases are hard-coded: a new participant's wording needs a code change or a mapping that produces a known short name.
+- A new participant's wording needs a code change (an alias) or a mapping that produces a known short name.
 - Defaulting to `CNE` publishes objects whose rights nobody stated.
 
 ## Alternatives considered
 
+- **Aliases in a database table editable by administrators** (configuration as data, ADR-0006): rejected. It would add a table, an editor and an API for changes that are rare and should be reviewed.
 - **Pass rights through as free text**: rejected, because it isn't machine-readable and is unusable for EDM.
 - **Reject documents without rights**: not chosen, because it would withhold large parts of some exports. `CNE` states the uncertainty honestly.
-
-*To confirm:* the statements and the aliases are hard-coded in Kotlin (`RightStatement.DEFAULT`, the `init` block of `RightsTransformer`) and are only served read-only through `GET /api/masterdata/rightstatements`. Should the aliases move into a database table that administrators can edit, like the rest of the configuration (ADR-0006)? Or should they stay in code, because new wordings are rare and a change should be reviewed?
 
 *Found while writing this record:* in `RightStatement.DEFAULT`, the URLs of `CC0` (the Public Domain Mark URL) and `PDM` (the CC0 URL) are swapped, and `InC` is listed twice. This is a bug, fixed separately in #48.

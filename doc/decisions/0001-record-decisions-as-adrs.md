@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Proposed (accepted when the introducing branch merges) |
+| **Status** | Accepted |
 | **Kind** | process |
 | **Date** | 2026-11-02 |
 | **Origin** | Introduction of the development process ([process.md](../process.md)) |

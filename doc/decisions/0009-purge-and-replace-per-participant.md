@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
+| **Status** | Accepted |
 | **Kind** | domain |
 | **Date** | 2026-12-18 |
 | **Origin** | backfilled (#46) |
