@@ -95,17 +95,16 @@ Inferred from the code and its comments; to be confirmed by the project lead.
 
 ## 4. Solution strategy
 
-The handful of choices that shape everything else. None has an ADR yet; each is a candidate for a
-backfilled record (*Origin: backfilled*).
+The handful of choices that shape everything else. Their rationale is in the linked decision records.
 
-| Choice | Consequence |
-|---|---|
-| **One deployable**: Ktor/Netty server that also hosts the Angular SPA, the ingest engine and the publication endpoints (`Application.kt`, `kiar-ingest/build.gradle.kts` depends on the `kiar-ui` `frontendFiles` artifact) | Same-origin API (CORS only for development), one process to operate, and sessions are in memory. |
-| **Configuration as data**: Solr instances, collections, image deployments, entity mappings, transformers and job templates live in SQLite and are edited in the UI (`database/config/`) | New sources need no code change unless a new parser, source type or transformer is required. |
-| **Ingest as a linear Kotlin `Flow` pipeline**: Source → transformers → image deployment → sink (`api/model/job/Job.kt#toPipeline`) | Streaming, memory-bounded processing. Stages compose through `Source`/`Transformer`/`Sink` interfaces. |
-| **Purge and replace per participant**: each ingest deletes the participant's documents in every target collection, then re-adds and commits, or rolls back (`AbstractApacheSolrSink.kt`) | Simple full-refresh semantics with no delta tracking. It relies on Solr transactions (§8.3, §11). |
-| **Solr as the publication store**: OAI-PMH and SRU query Solr directly; there is no local copy of records | The publication endpoints reflect exactly what Solr holds. |
-| **Contract-first client**: the OpenAPI document is generated from route descriptions at runtime (`api/openapi/`) and the Angular client from it | API changes flow to the UI through regeneration, not hand edits. |
+| Choice | Consequence | Decision |
+|---|---|---|
+| **One deployable**: Ktor/Netty server that also hosts the Angular SPA, the ingest engine and the publication endpoints (`Application.kt`, `kiar-ingest/build.gradle.kts` depends on the `kiar-ui` `frontendFiles` artifact) | Same-origin API (CORS only for development), one process to operate, and sessions are in memory. | [ADR-0003](decisions/0003-ship-one-deployable.md) |
+| **Configuration as data**: Solr instances, collections, image deployments, entity mappings, transformers and job templates live in SQLite and are edited in the UI (`database/config/`) | New sources need no code change unless a new parser, source type or transformer is required. | [ADR-0006](decisions/0006-configuration-as-data.md) |
+| **Ingest as a linear Kotlin `Flow` pipeline**: Source → transformers → image deployment → sink (`api/model/job/Job.kt#toPipeline`) | Streaming, memory-bounded processing. Stages compose through `Source`/`Transformer`/`Sink` interfaces. | [ADR-0007](decisions/0007-flow-pipeline.md), [ADR-0008](decisions/0008-one-job-at-a-time.md) |
+| **Purge and replace per participant**: each ingest deletes the participant's documents in every target collection, then re-adds and commits, or rolls back (`AbstractApacheSolrSink.kt`) | Simple full-refresh semantics with no delta tracking. It relies on Solr transactions (§8.3, §11). | [ADR-0009](decisions/0009-purge-and-replace-per-participant.md) |
+| **Solr as the publication store**: OAI-PMH and SRU query Solr directly; there is no local copy of records | The publication endpoints reflect exactly what Solr holds. | [ADR-0011](decisions/0011-publish-from-solr.md) |
+| **Generated API client**: the OpenAPI document is generated from route descriptions at runtime (`api/openapi/`) and the Angular client from it | API changes flow to the UI through regeneration, not hand edits. | [ADR-0012](decisions/0012-generated-api-client.md) |
 
 ## 5. Building block view
 
@@ -243,8 +242,11 @@ Log4j2 writes to `logPath` (`kiar-ingest/src/main/resources/log4j2.xml`).
 
 ## 9. Architecture decisions
 
-Decisions are recorded in [decisions/](decisions/README.md). The choices in §4 are the first candidates
-for backfilled records.
+Decisions are recorded in [decisions/](decisions/README.md), which is the index. The choices in §4 link
+to their records. Further records cover the technology choices (Ktor: ADR-0004; SQLite and Exposed: ADR-0005),
+schema validation (ADR-0010; see §8.3), outcome reporting (ADR-0013; see §8.4), object identity (ADR-0014),
+rights (ADR-0015), sessions and authorization (ADR-0016 and ADR-0017; see §8.5) and the handling of
+security fixes (ADR-0018).
 
 ## 10. Quality requirements
 
