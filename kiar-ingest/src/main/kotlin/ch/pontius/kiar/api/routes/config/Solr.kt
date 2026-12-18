@@ -141,10 +141,17 @@ suspend fun updateSolrConfig(call: ApplicationCall) {
 
     /* Start transaction and apply changes. */
     transaction {
+        /* A stored password belongs to the server it was entered for; it is not carried over to a different address. */
+        val newServer = request.server.withSuffix("/")
+        val existing = SolrConfigs.select(SolrConfigs.server, SolrConfigs.password).where { SolrConfigs.id eq solrId }.firstOrNull()
+        if (existing != null && request.password.isNullOrEmpty() && !existing[SolrConfigs.password].isNullOrEmpty() && existing[SolrConfigs.server] != newServer) {
+            throw ErrorStatusException(400, "The server address has changed. Please enter the password again.")
+        }
+
         SolrConfigs.update({ SolrConfigs.id eq solrId }) { config ->
             config[name] = request.name
             config[description] = request.description
-            config[server] = request.server.withSuffix("/")
+            config[server] = newServer
             config[publicServer] = request.publicServer
             config[username] = request.username
             if (!request.password.isNullOrEmpty()) {
