@@ -1,0 +1,14 @@
+{
+  "extraKnownMarketplaces": {
+    "pontius": {
+      "source": {
+        "source": "github",
+        "repo": "pontiussoftware/agent-skills"
+      },
+      "autoUpdate": true
+    }
+  },
+  "enabledPlugins": {
+    "spec-driven@pontius": true
+  }
+}
