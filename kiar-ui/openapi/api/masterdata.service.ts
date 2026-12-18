@@ -9,31 +9,35 @@
  */
 /* tslint:disable:no-unused-variable member-ordering */
 
-import {Inject, Injectable, Optional} from '@angular/core';
-import {HttpClient, HttpContext, HttpEvent, HttpResponse} from '@angular/common/http';
-import {Observable} from 'rxjs';
+import { Inject, Injectable, Optional }                      from '@angular/core';
+import { HttpClient, HttpHeaders, HttpParams,
+         HttpResponse, HttpEvent, HttpContext 
+        }       from '@angular/common/http';
+import { Observable }                                        from 'rxjs';
+import { OpenApiHttpParams, QueryParamStyle } from '../query.params';
 
 // @ts-ignore
-import {Canton} from '../model/canton';
+import { Canton } from '../model/canton';
 // @ts-ignore
-import {ErrorStatus} from '../model/errorStatus';
+import { ErrorStatus } from '../model/errorStatus';
 // @ts-ignore
-import {ImageFormat} from '../model/imageFormat';
+import { ImageFormat } from '../model/imageFormat';
 // @ts-ignore
-import {JobType} from '../model/jobType';
+import { JobType } from '../model/jobType';
 // @ts-ignore
-import {MappingFormat} from '../model/mappingFormat';
+import { MappingFormat } from '../model/mappingFormat';
 // @ts-ignore
-import {RightStatement} from '../model/rightStatement';
+import { RightStatement } from '../model/rightStatement';
 // @ts-ignore
-import {TransformerType} from '../model/transformerType';
+import { TransformerType } from '../model/transformerType';
 // @ts-ignore
-import {ValueParser} from '../model/valueParser';
+import { ValueParser } from '../model/valueParser';
 
 // @ts-ignore
-import {BASE_PATH, COLLECTION_FORMATS} from '../variables';
-import {Configuration} from '../configuration';
-import {BaseService} from '../api.base.service';
+import { BASE_PATH, COLLECTION_FORMATS }                     from '../variables';
+import { Configuration }                                     from '../configuration';
+import { BaseService } from '../api.base.service';
+
 
 
 @Injectable({

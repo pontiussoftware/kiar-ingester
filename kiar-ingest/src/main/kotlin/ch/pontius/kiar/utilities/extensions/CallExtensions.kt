@@ -1,5 +1,6 @@
 package ch.pontius.kiar.utilities.extensions
 
+import ch.pontius.kiar.SESSION_STORAGE
 import ch.pontius.kiar.api.UserSession
 import ch.pontius.kiar.api.model.status.ErrorStatusException
 import ch.pontius.kiar.api.model.user.User
@@ -104,6 +105,23 @@ suspend fun ApplicationCall.setUser(user: User) {
         this.attributes.remove(SESSION_ID_KEY)
     }
     this.sessions.set(UserSession(user.id!!, user.username))
+}
+
+/**
+ * Ends all sessions of the user with the given ID, except the session of this call.
+ *
+ * @param userId The ID of the user whose other sessions should end.
+ * @return The number of sessions that were ended.
+ */
+fun ApplicationCall.endOtherSessions(userId: Int): Int {
+    val serializer = defaultSessionSerializer<UserSession>()
+    return SESSION_STORAGE.invalidateWhere(this.sessionId) { data ->
+        try {
+            serializer.deserialize(data).userId == userId
+        } catch (_: Throwable) {
+            false
+        }
+    }
 }
 
 /**

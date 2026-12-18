@@ -10,16 +10,20 @@ import ch.pontius.kiar.database.institutions.Users
 import ch.pontius.kiar.database.institutions.Users.toUser
 import ch.pontius.kiar.utilities.LoginThrottle
 import ch.pontius.kiar.utilities.extensions.*
+import com.github.benmanes.caffeine.cache.Caffeine
 import io.ktor.server.application.*
 import io.ktor.server.plugins.*
 import io.ktor.server.response.*
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.jdbc.update
 import org.mindrot.jbcrypt.BCrypt
+import java.time.Duration
 import java.time.Instant
+import java.util.concurrent.atomic.AtomicInteger
 
 val loginDoc: RouteDoc = {
     operationId = "login"
@@ -115,6 +119,12 @@ suspend fun getUser(call: ApplicationCall) {
     call.respond(user)
 }
 
+/** Number of password changes with a wrong current password accepted per user before further attempts are refused for a while. */
+private const val MAX_PASSWORD_CHANGE_ATTEMPTS = 5
+
+/** Counts unsuccessful password changes per user ID; an entry expires 15 minutes after it was created and is removed by a successful change. */
+private val passwordChangeAttempts = Caffeine.newBuilder().expireAfterWrite(Duration.ofMinutes(15)).maximumSize(10_000).build<Int, AtomicInteger>()
+
 val updateUserDoc: RouteDoc = {
     operationId = "putUpdateCurrentUser"
     summary = "Updates the currently active user."
@@ -122,17 +132,30 @@ val updateUserDoc: RouteDoc = {
     jsonBody<User>()
     responses {
         json<SessionStatus>(200)
-        errors(400, 403)
+        errors(400, 403, 429)
     }
 }
 
 suspend fun updateUser(call: ApplicationCall) {
     val request = call.receiveOrThrow<User>()
 
-    transaction {
+    val passwordChanged = transaction {
         val user = call.currentUser()
         if (user.id != request.id || user.username != request.username) {
             throw ErrorStatusException(400, "Provided user does not correspond with currently logged in user.")
+        }
+
+        /* A new password is only accepted together with the current one. */
+        if (request.password != null) {
+            /* The attempt is counted before the password is checked, so that parallel requests cannot exceed the limit. */
+            if (passwordChangeAttempts.get(user.id!!) { AtomicInteger() }.incrementAndGet() > MAX_PASSWORD_CHANGE_ATTEMPTS) {
+                throw ErrorStatusException(429, "Too many attempts to change the password. Please try again later.")
+            }
+            val hash = Users.select(Users.password).where { Users.id eq user.id }.map { it[Users.password] }.firstOrNull()
+            if (request.currentPassword.isNullOrEmpty() || hash == null || !BCrypt.checkpw(request.currentPassword, hash)) {
+                throw ErrorStatusException(403, "The current password is missing or incorrect.")
+            }
+            passwordChangeAttempts.invalidate(user.id)
         }
 
         /* Update users object. */
@@ -149,6 +172,12 @@ suspend fun updateUser(call: ApplicationCall) {
 
             it[Users.modified] = Instant.now()
         }
+        request.password != null
+    }
+
+    /* After a password change, every other session of this user ends; the session that made the change stays. */
+    if (passwordChanged) {
+        call.endOtherSessions(request.id!!)
     }
 
     call.respond(SuccessStatus("User ${request.username} updated successfully."))

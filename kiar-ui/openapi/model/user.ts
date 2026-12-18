@@ -7,14 +7,15 @@
  * https://openapi-generator.tech
  * Do not edit the class manually.
  */
-import {Role} from './role';
-import {Institution} from './institution';
+import { Role } from './role';
+import { Institution } from './institution';
 
 
 export interface User { 
     id?: number | null;
     username: string;
     password?: string | null;
+    currentPassword?: string | null;
     email?: string | null;
     active: boolean;
     role: Role;
