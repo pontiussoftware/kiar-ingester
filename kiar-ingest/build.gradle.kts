@@ -12,6 +12,7 @@ val log4jVersion = project.property("log4jVersion") as String
 val poiVersion = project.property("poiVersion") as String
 val scrimageVersion = project.property("scrimageVersion") as String
 val slf4jVersion = project.property("slf4jVersion") as String
+val jettyVersion = project.property("jettyVersion") as String
 val solrjVersion = project.property("solrjVersion") as String
 val sqliteVersion = project.property("sqliteVersion") as String
 
@@ -47,6 +48,9 @@ dependencies {
     /** SolrJ. */
     implementation("org.apache.solr:solr-solrj:$solrjVersion")
     implementation("org.apache.solr:solr-solrj-jetty:${solrjVersion}")
+
+    /** Jetty HTTP client (image downloads). The version is the one SolrJ brings along; keep them in step. */
+    implementation("org.eclipse.jetty:jetty-client:$jettyVersion")
     /** Bcrypt */
     implementation("org.mindrot:jbcrypt:$bcryptVersion")
 
@@ -85,9 +89,11 @@ dependencies {
     implementation("io.ktor:ktor-server-content-negotiation")
     implementation("io.ktor:ktor-serialization-kotlinx-json")
     implementation("io.ktor:ktor-server-sessions")
+    implementation("io.ktor:ktor-server-rate-limit")
     implementation("io.ktor:ktor-server-status-pages")
     implementation("io.ktor:ktor-server-cors")
     implementation("io.ktor:ktor-server-default-headers")
+    implementation("io.ktor:ktor-server-forwarded-header")
     implementation("io.ktor:ktor-server-routing-openapi")
     implementation("io.ktor:ktor-server-swagger")
 

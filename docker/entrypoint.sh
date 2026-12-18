@@ -24,7 +24,8 @@ if [ ! -f "${KIAR_CONFIG}" ]; then
   "logPath": "${KIAR_LOG_PATH:-/data/logs}",
   "jobLogRetentionDays": ${KIAR_JOB_LOG_RETENTION_DAYS:-30},
   "inputRetentionCount": ${KIAR_INPUT_RETENTION_COUNT:-1},
-  "secureCookies": ${KIAR_SECURE_COOKIES:-false}
+  "secureCookies": ${KIAR_SECURE_COOKIES:-false},
+  "trustForwardedHeaders": ${KIAR_TRUST_FORWARDED_HEADERS:-false}
 }
 EOF
 fi

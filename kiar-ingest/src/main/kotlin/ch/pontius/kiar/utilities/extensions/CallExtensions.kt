@@ -152,32 +152,57 @@ class UploadedFile(val fieldName: String?, val filename: String?, val path: Path
 }
 
 /**
- * Reads all files submitted with this multipart/form-data request and buffers them in temporary files.
+ * Reads the files submitted with this multipart/form-data request and buffers them in temporary files.
+ *
+ * The request is refused as soon as a file grows beyond [maxFileBytes] (HTTP 413) or more than [maxFiles] files have
+ * been submitted (HTTP 400). Temporary files written up to that point, or up to any other failure, are removed.
  *
  * @param fieldName Optional name of the form field to filter by.
+ * @param maxFileBytes The maximum size of a single file in bytes.
+ * @param maxFiles The maximum number of files accepted.
  * @return [List] of [UploadedFile]s. The caller is responsible for deleting them.
  */
-suspend fun ApplicationCall.uploadedFiles(fieldName: String? = null): List<UploadedFile> {
+suspend fun ApplicationCall.uploadedFiles(fieldName: String? = null, maxFileBytes: Long, maxFiles: Int): List<UploadedFile> {
     val files = mutableListOf<UploadedFile>()
     val multipart = try {
-        this.receiveMultipart(formFieldLimit = Long.MAX_VALUE)
+        this.receiveMultipart(formFieldLimit = Long.MAX_VALUE) /* The limit that matters is enforced per file while copying. */
     } catch (_: UnsupportedMediaTypeException) {
         return files
     }
-    multipart.forEachPart { part ->
-        try {
-            if (part is PartData.FileItem && (fieldName == null || part.name == fieldName)) {
-                val tmp = Files.createTempFile("kiar-upload-", ".tmp")
-                withContext(Dispatchers.IO) {
-                    part.provider().toInputStream().use { input ->
-                        Files.newOutputStream(tmp).use { output -> input.copyTo(output) }
+    try {
+        multipart.forEachPart { part ->
+            try {
+                if (part is PartData.FileItem && (fieldName == null || part.name == fieldName)) {
+                    if (files.size >= maxFiles) {
+                        throw ErrorStatusException(400, "Too many files in one request; at most $maxFiles allowed.")
+                    }
+                    val tmp = Files.createTempFile("kiar-upload-", ".tmp")
+                    files.add(UploadedFile(part.name, part.originalFileName, tmp)) /* Registered before copying, so that a partial file is cleaned up as well. */
+                    withContext(Dispatchers.IO) {
+                        part.provider().toInputStream().use { input ->
+                            Files.newOutputStream(tmp).use { output ->
+                                val buffer = ByteArray(64 * 1024)
+                                var total = 0L
+                                while (true) {
+                                    val read = input.read(buffer)
+                                    if (read < 0) break
+                                    total += read
+                                    if (total > maxFileBytes) {
+                                        throw ErrorStatusException(413, "Uploaded file is too large; at most $maxFileBytes bytes allowed.")
+                                    }
+                                    output.write(buffer, 0, read)
+                                }
+                            }
+                        }
                     }
                 }
-                files.add(UploadedFile(part.name, part.originalFileName, tmp))
+            } finally {
+                part.release()
             }
-        } finally {
-            part.release()
         }
+    } catch (e: Throwable) {
+        files.forEach { it.delete() }
+        throw e
     }
     return files
 }

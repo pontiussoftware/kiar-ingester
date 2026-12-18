@@ -7,64 +7,63 @@ import java.time.Duration
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * In-memory throttling of failed login attempts.
+ * In-memory throttling of login attempts.
  *
- * Failures are counted per (lower-cased) username and per client address within a sliding [WINDOW]. Once a counter
- * reaches its limit, further attempts for that key are rejected with HTTP 429 until the window has passed. The
- * per-user limit protects an account against password guessing regardless of where the attempts come from; the
- * (much higher) per-address limit slows down password spraying across many accounts. A successful login resets the
- * user's counter.
+ * Attempts are counted within a [WINDOW], per combination of (lower-cased) username and client address, and per
+ * client address. Every attempt is counted before the credentials are verified, in a single atomic step, so that
+ * requests sent in parallel cannot get past the limit. A successful login clears the counter of its username and
+ * address and takes the attempt off the address counter again.
  *
- * Note: behind a reverse proxy without forwarded-header handling, all clients share the proxy's address; the per-address
- * limit is therefore deliberately generous.
+ * The per-user limit is deliberately tied to the client address: a limit per username alone would let anybody lock
+ * an account for everybody by sending wrong passwords. The price is that guessing from many addresses is only bound by
+ * the per-address limit of each of them.
+ *
+ * Note: the client address is only meaningful if it is the client's. Behind a reverse proxy, enable
+ * [ch.pontius.kiar.config.Config.trustForwardedHeaders]; otherwise all clients share the proxy's address.
  *
  * @author Ralph Gasser
- * @version 1.0.0
+ * @version 2.0.0
  */
 object LoginThrottle {
 
-    /** Failed attempts per username before further attempts are rejected. */
-    const val MAX_FAILURES_PER_USER = 5
+    /** Attempts per username and client address before further attempts are rejected. */
+    const val MAX_ATTEMPTS_PER_USER_AND_ADDRESS = 5
 
-    /** Failed attempts per client address before further attempts are rejected. */
-    const val MAX_FAILURES_PER_ADDRESS = 100
+    /** Attempts per client address (for any username) before further attempts are rejected. */
+    const val MAX_ATTEMPTS_PER_ADDRESS = 100
 
-    /** The window after which failure counters expire. */
+    /** The window after which attempt counters expire. */
     private val WINDOW: Duration = Duration.ofMinutes(15)
 
-    /** Failure counters by username. */
-    private val byUser = Caffeine.newBuilder().expireAfterWrite(WINDOW).maximumSize(100_000).build<String, AtomicInteger>()
+    /** Attempt counters by username and client address. */
+    private val byUserAndAddress = Caffeine.newBuilder().expireAfterWrite(WINDOW).maximumSize(100_000).build<String, AtomicInteger>()
 
-    /** Failure counters by client address. */
+    /** Attempt counters by client address. */
     private val byAddress = Caffeine.newBuilder().expireAfterWrite(WINDOW).maximumSize(100_000).build<String, AtomicInteger>()
 
     /**
-     * Ensures that a login attempt for [username] from [address] is currently permitted.
+     * Counts a login attempt for [username] from [address] and ensures that it is permitted.
      *
-     * @throws ErrorStatusException (429) if either limit has been reached.
+     * Must be called before the credentials are verified.
+     *
+     * @throws ErrorStatusException (429) if either limit has been exceeded.
      */
-    fun check(username: String, address: String) {
-        val userFailures = this.byUser.getIfPresent(this.key(username))?.get() ?: 0
-        val addressFailures = this.byAddress.getIfPresent(address)?.get() ?: 0
-        if (userFailures >= MAX_FAILURES_PER_USER || addressFailures >= MAX_FAILURES_PER_ADDRESS) {
-            throw ErrorStatusException(429, "Too many failed login attempts. Please try again in ${WINDOW.toMinutes()} minutes.")
+    fun attempt(username: String, address: String) {
+        val forUser = this.byUserAndAddress.get(this.key(username, address)) { AtomicInteger(0) }.incrementAndGet()
+        val forAddress = this.byAddress.get(address) { AtomicInteger(0) }.incrementAndGet()
+        if (forUser > MAX_ATTEMPTS_PER_USER_AND_ADDRESS || forAddress > MAX_ATTEMPTS_PER_ADDRESS) {
+            throw ErrorStatusException(429, "Too many login attempts. Please try again in ${WINDOW.toMinutes()} minutes.")
         }
     }
 
     /**
-     * Records a failed login attempt.
+     * Records a successful login: clears the counter for [username] and [address] and takes the attempt off the
+     * address counter, so that regular logins from a shared address do not add up.
      */
-    fun failure(username: String, address: String) {
-        this.byUser.get(this.key(username)) { AtomicInteger(0) }.incrementAndGet()
-        this.byAddress.get(address) { AtomicInteger(0) }.incrementAndGet()
+    fun success(username: String, address: String) {
+        this.byUserAndAddress.invalidate(this.key(username, address))
+        this.byAddress.getIfPresent(address)?.updateAndGet { if (it > 0) it - 1 else 0 }
     }
 
-    /**
-     * Records a successful login, which clears the user's failure counter.
-     */
-    fun success(username: String) {
-        this.byUser.invalidate(this.key(username))
-    }
-
-    private fun key(username: String): String = username.trim().lowercase()
+    private fun key(username: String, address: String): String = "${username.trim().lowercase()}\u0000$address"
 }

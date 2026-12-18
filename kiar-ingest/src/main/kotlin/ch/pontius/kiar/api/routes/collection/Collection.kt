@@ -323,6 +323,9 @@ suspend fun putCollectionImageOrder(call: ApplicationCall) {
     call.respond(SuccessStatus("Image order for collection with ID $collectionId updated successfully."))
 }
 
+/** Maximum number of images accepted in one upload request. */
+private const val MAX_IMAGES_PER_UPLOAD = 20
+
 val postUploadImageForCollectionDoc: RouteDoc = {
     operationId = "postCollectionImage"
     summary = "Posts a new image for the provided collection."
@@ -340,7 +343,7 @@ val postUploadImageForCollectionDoc: RouteDoc = {
 suspend fun postUploadImageForCollection(call: ApplicationCall) {
     /* Obtain parameters. */
     val collectionId = call.pathParam("id").toIntOrNull() ?: throw ErrorStatusException(400, "Malformed collection ID.")
-    val files = call.uploadedFiles()
+    val files = call.uploadedFiles(maxFileBytes = SafeImageLoader.MAX_BYTES, maxFiles = MAX_IMAGES_PER_UPLOAD)
 
     /* Make sure that a file has been uploaded. */
     if (files.isEmpty()) throw ErrorStatusException(400, "Uploaded file is missing.")

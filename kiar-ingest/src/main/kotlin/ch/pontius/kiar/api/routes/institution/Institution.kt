@@ -360,6 +360,9 @@ suspend fun getImageForInstitution(call: ApplicationCall) {
     call.respond(LocalFileContent(path.toFile(), contentType))
 }
 
+/** Maximum number of images accepted in one upload request; an institution has one image. */
+private const val MAX_IMAGES_PER_UPLOAD = 1
+
 val postUploadImageForInstitutionDoc: RouteDoc = {
     operationId = "postInstitutionImage"
     summary = "Posts a new image for the provided institution."
@@ -377,7 +380,7 @@ val postUploadImageForInstitutionDoc: RouteDoc = {
 suspend fun postUploadImageForInstitution(call: ApplicationCall) {
     /* Obtain parameters. */
     val institutionId = call.pathParam("id").toIntOrNull() ?: throw ErrorStatusException(400,"Malformed institution ID.")
-    val files = call.uploadedFiles()
+    val files = call.uploadedFiles(maxFileBytes = SafeImageLoader.MAX_BYTES, maxFiles = MAX_IMAGES_PER_UPLOAD)
     val delete = mutableListOf<Path>()
 
     /* Make sure that a file has been uploaded. */

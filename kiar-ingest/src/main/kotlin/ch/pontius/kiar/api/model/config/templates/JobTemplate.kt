@@ -37,4 +37,18 @@ data class JobTemplate(
      * @return Resulting [Path]
      */
     fun sourcePath(config: Config): Path = config.ingestPath.resolve(this.participantName).resolve("${this.name}.${this.type.suffix}")
+
+    /**
+     * Returns a copy of this [JobTemplate] for users who are not administrators.
+     *
+     * Attribute mappings (whose parameters can hold credentials of the source system), image deployments (server-side
+     * paths) and the connection details of the Apache Solr configuration are removed. What remains is what the dashboard
+     * needs to list templates and jobs: names, type, participant and the collections.
+     *
+     * @return Reduced copy of this [JobTemplate].
+     */
+    fun withoutInternals(): JobTemplate = this.copy(
+        config = this.config?.copy(server = "", publicServer = null, username = null, password = null, deployments = emptyList()),
+        mapping = this.mapping?.copy(attributes = emptyList())
+    )
 }

@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import org.apache.solr.common.SolrInputDocument
+import org.apache.solr.common.params.ModifiableSolrParams
 import java.util.*
 
 /** The [KLogger] instance for [ApacheSolrSink]. */
@@ -93,6 +94,13 @@ class ApacheSolrSink(input: Source<SolrInputDocument>): AbstractApacheSolrSink(i
 
                         /* Validate and stage object. */
                         val validated = this@ApacheSolrSink.validate(collection.name, uuid, doc, context) ?: continue
+
+                        /* A document must not replace one that another participant has published under the same UUID. */
+                        val owner = this@ApacheSolrSink.foreignOwner(context, collection.name, uuid)
+                        if (owner != null) {
+                            context.log(JobLog(context.jobId, uuid, collection.name, JobLogContext.METADATA, JobLogLevel.VALIDATION, "Skipped document, because its UUID is already used by a document of participant '$owner'."))
+                            continue
+                        }
                         val response = context.solrClient.add(collection.name, validated)
                         if (response.status == 0) {
                             logger.debug { "Ingested document (jobId = ${context.jobId}, collection = $collection, docId = $uuid)." }
@@ -122,5 +130,23 @@ class ApacheSolrSink(input: Source<SolrInputDocument>): AbstractApacheSolrSink(i
                 this@ApacheSolrSink.commit(context, collections)
             }
         }
+    }
+
+    /**
+     * Looks up who owns the document with the given UUID in the given collection.
+     *
+     * The lookup is a real-time get, so it sees the purge of the job's own documents that preceded the ingest: what it
+     * still finds belongs to somebody else. A document without a (stored) participant field is not treated as foreign.
+     *
+     * @param context The current [ProcessingContext]
+     * @param collection The name of the collection to look in.
+     * @param uuid The UUID of the document that is about to be added.
+     * @return The name of the other participant that owns the UUID, or null if the UUID is free or owned by this job's participant.
+     */
+    private fun foreignOwner(context: ProcessingContext, collection: String, uuid: String): String? {
+        val params = ModifiableSolrParams().set("fl", "${Field.UUID.solr},${Field.PARTICIPANT.solr}")
+        val existing = context.solrClient.getById(collection, uuid, params) ?: return null
+        val owner = existing.getFirstValue(Field.PARTICIPANT.solr)?.toString() ?: return null
+        return owner.takeIf { it != context.jobTemplate.participantName }
     }
 }

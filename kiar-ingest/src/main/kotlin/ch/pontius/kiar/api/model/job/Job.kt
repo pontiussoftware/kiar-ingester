@@ -8,6 +8,7 @@ import ch.pontius.kiar.ingester.processors.sinks.DummySink
 import ch.pontius.kiar.ingester.processors.sinks.Sink
 import ch.pontius.kiar.ingester.processors.sources.*
 import ch.pontius.kiar.ingester.processors.transformers.ImageDeployment
+import ch.pontius.kiar.ingester.processors.transformers.ParticipantGuard
 import kotlinx.serialization.Serializable
 import org.apache.solr.common.SolrInputDocument
 
@@ -83,6 +84,9 @@ data class Job(
         for (t in this.template.transformers.asSequence()) {
             root = t.newInstance(root)
         }
+
+        /* Tie every document to the job's participant; always present, whatever transformers the template configures. */
+        root = ParticipantGuard(root)
 
         /* Create image deployment stage. */
         root = ImageDeployment(root)

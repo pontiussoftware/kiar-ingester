@@ -1,5 +1,6 @@
 package ch.pontius.kiar.api.routes
 
+import ch.pontius.kiar.PUBLIC_RATE_LIMIT
 import ch.pontius.kiar.api.model.user.Role
 import ch.pontius.kiar.api.routes.collection.*
 import ch.pontius.kiar.api.routes.config.*
@@ -19,6 +20,7 @@ import deleteEntityMapping
 import deleteEntityMappingDoc
 import getEntityMapping
 import getEntityMappingDoc
+import io.ktor.server.plugins.ratelimit.*
 import io.ktor.server.routing.*
 import io.ktor.server.routing.openapi.*
 import io.ktor.utils.io.*
@@ -173,13 +175,12 @@ fun Route.configureApiRoutes(config: Config, server: IngesterServer, oaiServer: 
 
     /* Endpoint related to Apache Solr configurations. */
     authorized(Role.ADMINISTRATOR, Role.MANAGER) {
-        get("solr") { io { listSolrConfigurations(call) } }.describe(listSolrConfigurationsDoc)
-        route("solr") {
-            get("collections") { io { listSolrCollections(call) } }.describe(listSolrCollectionsDoc)
-            get("{id}") { io { getSolrConfig(call) } }.describe(getSolrConfigDoc)
-        }
+        /* Managers only need the collection names (institution and collection dialogs); server addresses and deployment paths are for administrators. */
+        get("solr/collections") { io { listSolrCollections(call) } }.describe(listSolrCollectionsDoc)
     }
     authorized(Role.ADMINISTRATOR) {
+        get("solr") { io { listSolrConfigurations(call) } }.describe(listSolrConfigurationsDoc)
+        get("solr/{id}") { io { getSolrConfig(call) } }.describe(getSolrConfigDoc)
         post("solr") { io { createSolrConfig(call) } }.describe(createSolrConfigDoc)
         route("solr/{id}") {
             put { io { updateSolrConfig(call) } }.describe(updateSolrConfigDoc)
@@ -198,10 +199,17 @@ fun Route.configureApiRoutes(config: Config, server: IngesterServer, oaiServer: 
         }
     }
 
-    /* Endpoints related to OAI-PMH and SRU (public). */
-    route("{collection}") {
-        get("oai-pmh") { io { getOaiPmh(call, oaiServer) } }.describe(getOaiPmhDoc)
-        post("oai-pmh") { io { postOaiPmh(call, oaiServer) } }.describe(postOaiPmhDoc)
-        get("sru") { io { getSruSearch(call, sruServer) } }.describe(getSruSearchDoc)
+    /* Endpoints related to OAI-PMH and SRU (public); rate-limited per client unless the limit is disabled. */
+    val publication: Route.() -> Unit = {
+        route("{collection}") {
+            get("oai-pmh") { io { getOaiPmh(call, oaiServer) } }.describe(getOaiPmhDoc)
+            post("oai-pmh") { io { postOaiPmh(call, oaiServer) } }.describe(postOaiPmhDoc)
+            get("sru") { io { getSruSearch(call, sruServer) } }.describe(getSruSearchDoc)
+        }
+    }
+    if (config.publicRateLimitPerMinute > 0) {
+        rateLimit(PUBLIC_RATE_LIMIT) { publication() }
+    } else {
+        publication()
     }
 }

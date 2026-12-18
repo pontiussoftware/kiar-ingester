@@ -27,7 +27,12 @@ object XmlFactories {
     /** Disables loading of external DTDs. */
     private const val LOAD_EXTERNAL_DTD = "http://apache.org/xml/features/nonvalidating/load-external-dtd"
 
-    /** Allows the parser to continue after a fatal error has been reported to (and not re-thrown by) the error handler. */
+    /**
+     * Allows the parser to continue after a fatal error has been reported to (and not re-thrown by) the error handler.
+     *
+     * This also applies to the fatal errors raised by [DISALLOW_DOCTYPE] and by the JDK's processing limits. A handler used
+     * with this factory must therefore stop the parse for those itself, as [XmlParsingContext] does.
+     */
     private const val CONTINUE_AFTER_FATAL_ERROR = "http://apache.org/xml/features/continue-after-fatal-error"
 
     /**

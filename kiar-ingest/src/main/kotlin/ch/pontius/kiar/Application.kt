@@ -25,8 +25,10 @@ import io.ktor.server.plugins.*
 import io.ktor.server.plugins.contentnegotiation.*
 import io.ktor.server.plugins.cors.routing.*
 import io.ktor.server.plugins.defaultheaders.*
+import io.ktor.server.plugins.forwardedheaders.*
 import io.ktor.server.plugins.statuspages.*
 import io.ktor.server.plugins.swagger.*
+import io.ktor.server.plugins.ratelimit.*
 import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
@@ -48,6 +50,7 @@ import java.sql.Connection
 import java.time.Duration
 import java.util.*
 import kotlin.system.exitProcess
+import kotlin.time.Duration.Companion.minutes
 
 /**
  * The [KLogger] instance for the application.
@@ -59,6 +62,9 @@ private val logger: KLogger by lazy { KotlinLogging.logger {} }
 
 /** The name of the session cookie. */
 const val SESSION_COOKIE = "SESSIONID"
+
+/** The name of the rate limit applied to the public OAI-PMH and SRU endpoints. */
+val PUBLIC_RATE_LIMIT = RateLimitName("public")
 
 /** The name of the OpenAPI security scheme describing the session cookie. */
 const val SECURITY_SCHEME = "CookieAuth"
@@ -148,6 +154,13 @@ fun Application.kiar(config: Config) {
         }
     }
 
+    /* Behind a trusted reverse proxy, take the client address from the header the proxy sets (the last hop; earlier values are client-supplied). */
+    if (config.trustForwardedHeaders) {
+        install(XForwardedHeaders) {
+            useLastProxy()
+        }
+    }
+
     /* Security-related response headers. */
     install(DefaultHeaders) {
         header("X-Frame-Options", "DENY")
@@ -172,6 +185,16 @@ fun Application.kiar(config: Config) {
             allowMethod(HttpMethod.Delete)
             allowMethod(HttpMethod.Patch)
             allowMethod(HttpMethod.Options)
+        }
+    }
+
+    /* Request limit for the public OAI-PMH and SRU endpoints (applied in the routing), per client address. */
+    if (config.publicRateLimitPerMinute > 0) {
+        install(RateLimit) {
+            register(PUBLIC_RATE_LIMIT) {
+                rateLimiter(limit = config.publicRateLimitPerMinute, refillPeriod = 1.minutes)
+                requestKey { call -> call.request.origin.remoteHost }
+            }
         }
     }
 

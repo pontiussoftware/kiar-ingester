@@ -42,8 +42,8 @@ suspend fun login(call: ApplicationCall) {
     val request = call.receiveOrThrow<LoginRequest>()
     val address = call.request.origin.remoteHost
 
-    /* Reject early if this user or address has too many recent failures. */
-    LoginThrottle.check(request.username, address)
+    /* Count the attempt and reject it if this user or address has made too many; counted before verification, so that parallel requests cannot outrun the limit. */
+    LoginThrottle.attempt(request.username, address)
 
     /* Credentials are always verified, even if a session exists; a successful login then replaces that session (see setUser). */
 
@@ -57,11 +57,10 @@ suspend fun login(call: ApplicationCall) {
     /* Check password (against a dummy hash if the user is unknown, to keep timing uniform). */
     val valid = BCrypt.checkpw(request.password, found?.second ?: DUMMY_HASH) && found != null
     if (!valid) {
-        LoginThrottle.failure(request.username, address)
         throw ErrorStatusException(401, "The provided credentials are invalid.")
     }
 
-    LoginThrottle.success(request.username)
+    LoginThrottle.success(request.username, address)
     call.setUser(found.first)
     call.respond(SuccessStatus("Login successful!"))
 }

@@ -26,8 +26,11 @@ class FileImageValueParser(override val mapping: AttributeMapping): ValueParser<
     /** Reads the replacement pattern from the parameters map.*/
     private val replace: String? = this.mapping.parameters["replace"]
 
-    /** A source directory from which a path should be resolved. */
+    /** The source directory that image paths are resolved against and must stay inside of. Required; without it no image is loaded. */
     private val source: String? = this.mapping.parameters["source"]
+
+    /** Set once the missing [source] has been reported, so that the job log gets one entry and not one per document. */
+    private var missingSourceReported = false
 
     /**
      * Parses the given [String] and resolves it into a [FileImageProvider] the provided [SolrInputDocument].
@@ -46,17 +49,21 @@ class FileImageValueParser(override val mapping: AttributeMapping): ValueParser<
             value.trim()
         }
 
-        /* Parse path. If a source directory is configured, the record's path must stay inside it (an absolute or '..' path would otherwise escape). */
-        val path = if (!this.source.isNullOrEmpty()) {
-            val base = Paths.get(this.source).toAbsolutePath().normalize()
-            val resolved = base.resolve(actualPath).toAbsolutePath().normalize()
-            if (!resolved.startsWith(base)) {
-                context.log(JobLog(context.jobId, into.uuidOrNull(), null, JobLogContext.RESOURCE, JobLogLevel.WARNING, "Refused image path '$actualPath': it points outside the configured source directory."))
-                return
+        /* Without a source directory nothing confines the path, which comes from the delivered data; such a mapping loads no images. */
+        if (this.source.isNullOrBlank()) {
+            if (!this.missingSourceReported) {
+                this.missingSourceReported = true
+                context.log(JobLog(context.jobId, into.uuidOrNull(), null, JobLogContext.RESOURCE, JobLogLevel.WARNING, "Images for field '${this.mapping.destination}' are not loaded: the mapping has no 'source' parameter (the directory that image paths must be inside of)."))
             }
-            resolved
-        } else {
-            Paths.get(actualPath)
+            return
+        }
+
+        /* Parse path. The record's path must stay inside the source directory (an absolute or '..' path would otherwise escape). */
+        val base = Paths.get(this.source).toAbsolutePath().normalize()
+        val path = base.resolve(actualPath).toAbsolutePath().normalize()
+        if (!path.startsWith(base)) {
+            context.log(JobLog(context.jobId, into.uuidOrNull(), null, JobLogContext.RESOURCE, JobLogLevel.WARNING, "Refused image path '$actualPath': it points outside the configured source directory."))
+            return
         }
 
         /* Read file. */

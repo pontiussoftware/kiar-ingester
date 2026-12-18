@@ -15,6 +15,7 @@ import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.CancellationException
 import org.apache.solr.client.solrj.SolrServerException
 import org.apache.solr.client.solrj.request.schema.SchemaRequest
+import org.apache.solr.client.solrj.util.ClientUtils
 import org.apache.solr.common.SolrException
 import org.apache.solr.common.SolrInputDocument
 import org.jetbrains.exposed.v1.core.and
@@ -134,7 +135,8 @@ abstract class AbstractApacheSolrSink(override val input: Source<SolrInputDocume
     protected fun prepareIngest(context: ProcessingContext, collections: List<ApacheSolrCollection>) {
         for (c in collections) {
             logger.info { "Purging collection (name = ${context.jobTemplate.participantName}, collection = $c)." }
-            val response = context.solrClient.deleteByQuery(c.name, "${Field.PARTICIPANT.solr}:${context.jobTemplate.participantName}")
+            /* The participant name is escaped: an unescaped space or wildcard would turn the purge into a query that matches other participants' documents. */
+            val response = context.solrClient.deleteByQuery(c.name, "${Field.PARTICIPANT.solr}:${ClientUtils.escapeQueryChars(context.jobTemplate.participantName)}")
             if (response.status != 0) {
                 logger.warn { "Purge of collection failed (name = ${context.jobTemplate.participantName}, collection = $c). Aborting..." }
                 throw IllegalArgumentException("Data ingest (name = ${context.jobTemplate.participantName}, collection = $c) failed because delete before import could not be executed.")
