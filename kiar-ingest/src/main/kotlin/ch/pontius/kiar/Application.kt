@@ -60,6 +60,9 @@ private val logger: KLogger by lazy { KotlinLogging.logger {} }
 /** The name of the session cookie. */
 const val SESSION_COOKIE = "SESSIONID"
 
+/** The name of the OpenAPI security scheme describing the session cookie. */
+const val SECURITY_SCHEME = "CookieAuth"
+
 /**
  * The content security policy of the dashboard: everything is loaded from the application itself. Inline styles are
  * allowed because Angular Material sets them; images may be 'blob:' and 'data:' URLs because the dashboard shows
@@ -71,9 +74,6 @@ const val CONTENT_SECURITY_POLICY = "default-src 'self'; script-src 'self'; styl
 /** The content security policy of the Swagger UI, which loads its scripts and styles from unpkg.com and starts with an inline script. */
 const val SWAGGER_CONTENT_SECURITY_POLICY = "default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; " +
     "img-src 'self' data: https://unpkg.com; font-src 'self' data: https://unpkg.com; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
-
-/** The name of the OpenAPI security scheme describing the session cookie. */
-const val SECURITY_SCHEME = "CookieAuth"
 
 /**
  * Entry point for KIAR Tools.
