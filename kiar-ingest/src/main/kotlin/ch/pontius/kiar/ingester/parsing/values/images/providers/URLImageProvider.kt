@@ -7,10 +7,12 @@ import ch.pontius.kiar.ingester.media.MediaProvider
 import ch.pontius.kiar.ingester.processors.ProcessingContext
 import ch.pontius.kiar.utilities.SafeImageLoader
 import com.sksamuel.scrimage.ImmutableImage
-import java.net.HttpURLConnection
-import java.net.InetAddress
+import org.eclipse.jetty.client.InputStreamResponseListener
+import org.eclipse.jetty.http.HttpHeader
 import java.net.URL
 import java.util.*
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.TimeUnit
 
 /**
  * A [MediaProvider.Image] that downloads an image from a [URL].
@@ -20,8 +22,11 @@ import java.util.*
  * redirects to a different host, and (unless [allowPrivateHosts] is set) refuses hosts that resolve to loopback,
  * link-local or private addresses, so that the ingest cannot be used to probe the server's internal network.
  *
+ * That last check is made by the HTTP client while it resolves the host, and the connection goes to the addresses
+ * that were checked (see [ImageHttpClients]).
+ *
  * @author Ralph Gasser
- * @version 1.1.0
+ * @version 2.0.0
  */
 class URLImageProvider(
     private val uuid: String?,
@@ -39,6 +44,9 @@ class URLImageProvider(
 
         /** Maximum size of an image download in bytes (when the server announces a Content-Length). */
         private const val MAX_CONTENT_LENGTH = 100L * 1024 * 1024
+
+        /** Time to wait for the response headers in seconds. */
+        private const val RESPONSE_TIMEOUT_SECONDS = 35L
     }
 
     override fun open(): ImmutableImage? = try {
@@ -53,26 +61,40 @@ class URLImageProvider(
                 break
             }
 
-            /* Open connection; credentials are only ever sent to the trusted host. */
-            val connection = current.openConnection() as HttpURLConnection
-            connection.connectTimeout = 5000 /* Do not wait longer than 5 seconds for connection. */
-            connection.readTimeout = 30000 /* Do not wait longer than 30 seconds for reading data. */
-            connection.instanceFollowRedirects = false /* Redirects are validated manually. */
+            /* Hosts an administrator vouched for are not restricted; all others must resolve to public addresses, which the client checks when it resolves them. */
+            val trusted = this.isTrusted(current)
+            val client = if (trusted || this.allowPrivateHosts) ImageHttpClients.unrestricted else ImageHttpClients.publicOnly
+            val request = client.newRequest(current.toURI())
+            if (this.username != null && this.password != null && trusted) {
+                /* Credentials are only ever sent to the trusted host. */
+                val credentials = Base64.getEncoder().encodeToString("${this.username}:${this.password}".toByteArray())
+                request.headers { it.put(HttpHeader.AUTHORIZATION, "Basic $credentials") }
+            }
+
+            val listener = InputStreamResponseListener()
+            request.send(listener)
             try {
-                if (this.username != null && this.password != null && this.isTrusted(current)) {
-                    connection.setRequestProperty("Authorization", "Basic " + Base64.getEncoder().encodeToString("${this.username}:${this.password}".toByteArray()))
+                val response = try {
+                    listener.get(RESPONSE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                } catch (e: ExecutionException) {
+                    if (e.cause is ImageHttpClients.NonPublicHostException) {
+                        this.warn("Refused to download image from '$current': host resolves to a non-public address.")
+                        break
+                    }
+                    throw e.cause ?: e
                 }
-                val status = connection.responseCode
+                val status = response.status
                 when {
-                    status == HttpURLConnection.HTTP_OK -> {
-                        if (connection.contentLengthLong > MAX_CONTENT_LENGTH) {
-                            this.warn("Refused to download image from '$current': content length ${connection.contentLengthLong} exceeds limit of $MAX_CONTENT_LENGTH bytes.")
+                    status == 200 -> {
+                        val contentLength = response.headers.getLongField(HttpHeader.CONTENT_LENGTH)
+                        if (contentLength > MAX_CONTENT_LENGTH) {
+                            this.warn("Refused to download image from '$current': content length $contentLength exceeds limit of $MAX_CONTENT_LENGTH bytes.")
                             break
                         }
-                        image = connection.inputStream.use { SafeImageLoader.load(it) }
+                        image = SafeImageLoader.load(listener.inputStream)
                     }
                     status in 300..399 -> {
-                        val location = connection.getHeaderField("Location")
+                        val location = response.headers.get(HttpHeader.LOCATION)
                         if (location == null || ++redirects > MAX_REDIRECTS) {
                             this.warn("Failed to download image from '$current': too many or malformed redirects.")
                             break
@@ -85,7 +107,8 @@ class URLImageProvider(
                     }
                 }
             } finally {
-                connection.disconnect()
+                /* Closing the stream releases the connection, and aborts the response if it was not read to the end. */
+                listener.inputStream.close()
             }
         }
         image
@@ -95,12 +118,15 @@ class URLImageProvider(
     }
 
     /**
-     * Checks whether the given [URL] points to the configured, trusted host.
+     * Returns true if the given [URL] points to the trusted host configured in the mapping.
      */
     private fun isTrusted(url: URL): Boolean = this.trustedHost != null && url.host.equals(this.trustedHost, ignoreCase = true)
 
     /**
-     * Validates the given [URL] and returns a reason for rejection, or null if the URL may be fetched.
+     * Validates the form of a [URL] before it is contacted. Whether its host may be contacted is checked by the HTTP client.
+     *
+     * @param url The [URL] to validate.
+     * @return A reason for rejection or null, if the [URL] is acceptable.
      */
     private fun validate(url: URL): String? {
         if (url.protocol != "http" && url.protocol != "https") {
@@ -109,33 +135,11 @@ class URLImageProvider(
         if (url.host.isNullOrBlank()) {
             return "missing host."
         }
-        if (this.isTrusted(url) || this.allowPrivateHosts) {
-            return null
-        }
-        val addresses = try {
-            InetAddress.getAllByName(url.host)
-        } catch (e: Exception) {
-            return "host could not be resolved."
-        }
-        if (addresses.any { it.isNonPublic() }) {
-            return "host resolves to a non-public address."
-        }
         return null
     }
 
     /**
-     * Returns true if this [InetAddress] is a loopback, link-local, site-local, unspecified, multicast or IPv6 unique-local address.
-     */
-    private fun InetAddress.isNonPublic(): Boolean {
-        if (this.isLoopbackAddress || this.isLinkLocalAddress || this.isSiteLocalAddress || this.isAnyLocalAddress || this.isMulticastAddress) {
-            return true
-        }
-        val bytes = this.address
-        return bytes.size == 16 && (bytes[0].toInt() and 0xFE) == 0xFC /* IPv6 unique local addresses (fc00::/7). */
-    }
-
-    /**
-     * Logs a warning to the [ProcessingContext].
+     * Logs a warning for this [URLImageProvider].
      */
     private fun warn(message: String) {
         this.context.log(JobLog(this.context.jobId, this.uuid, null, JobLogContext.RESOURCE, JobLogLevel.WARNING, message))
