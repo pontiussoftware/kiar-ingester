@@ -7,6 +7,7 @@ import ch.pontius.kiar.api.model.job.JobLogLevel
 import ch.pontius.kiar.ingester.processors.ProcessingContext
 import ch.pontius.kiar.ingester.processors.sources.Source
 import ch.pontius.kiar.ingester.solrj.*
+import ch.pontius.kiar.utilities.extensions.publicMessage
 import com.jayway.jsonpath.InvalidPathException
 import com.jayway.jsonpath.JsonPath
 import com.jayway.jsonpath.PathNotFoundException
@@ -85,7 +86,7 @@ class DummySink(input: Source<SolrInputDocument>): AbstractApacheSolrSink(input)
                         /* Validate and stage object. */
                         this@DummySink.validate(collection.name, uuid, doc, context)
                     } catch (e: Throwable) {
-                        context.log(JobLog(null, uuid, collection.name, JobLogContext.SYSTEM, JobLogLevel.SEVERE, "Failed to ingest document due to exception: ${e.message}."))
+                        context.log(JobLog(null, uuid, collection.name, JobLogContext.SYSTEM, JobLogLevel.SEVERE, "Failed to ingest document due to exception: ${e.publicMessage()}."))
                     }
                 }
 

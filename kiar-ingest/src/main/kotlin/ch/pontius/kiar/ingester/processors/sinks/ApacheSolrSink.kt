@@ -7,6 +7,7 @@ import ch.pontius.kiar.api.model.job.JobLogLevel
 import ch.pontius.kiar.ingester.processors.ProcessingContext
 import ch.pontius.kiar.ingester.processors.sources.Source
 import ch.pontius.kiar.ingester.solrj.*
+import ch.pontius.kiar.utilities.extensions.publicMessage
 import com.jayway.jsonpath.InvalidPathException
 import com.jayway.jsonpath.JsonPath
 import com.jayway.jsonpath.PathNotFoundException
@@ -110,10 +111,12 @@ class ApacheSolrSink(input: Source<SolrInputDocument>): AbstractApacheSolrSink(i
                     } catch (e: Throwable) {
                         /* Communication failures with Apache Solr are fatal: the participant's data has already been purged, so continuing would commit an incomplete collection. */
                         if (e.isFatalSolrFailure()) {
-                            context.log(JobLog(context.jobId, uuid, collection.name, JobLogContext.SYSTEM, JobLogLevel.SEVERE, "Aborting ingest due to Apache Solr failure: ${e.message}."))
+                            logger.error(e) { "Aborting ingest due to Apache Solr failure (jobId = ${context.jobId}, collection = ${collection.name}, docId = $uuid)." }
+                            context.log(JobLog(context.jobId, uuid, collection.name, JobLogContext.SYSTEM, JobLogLevel.SEVERE, "Aborting ingest due to Apache Solr failure: ${e.publicMessage()}."))
                             throw e
                         }
-                        context.log(JobLog(context.jobId, uuid, collection.name, JobLogContext.SYSTEM, JobLogLevel.SEVERE, "Failed to ingest document due to exception: ${e.message}."))
+                        logger.error(e) { "Failed to ingest document (jobId = ${context.jobId}, collection = ${collection.name}, docId = $uuid)." }
+                        context.log(JobLog(context.jobId, uuid, collection.name, JobLogContext.SYSTEM, JobLogLevel.SEVERE, "Failed to ingest document due to exception: ${e.publicMessage()}."))
                     }
                 }
 

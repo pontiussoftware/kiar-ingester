@@ -11,6 +11,7 @@ import ch.pontius.kiar.ingester.processors.ProcessingContext
 import ch.pontius.kiar.ingester.watcher.FileWatcher
 import ch.pontius.kiar.tasks.PurgeJobLogTask
 import ch.pontius.kiar.tasks.RemoveInputFilesTask
+import ch.pontius.kiar.utilities.extensions.publicMessage
 import io.github.oshai.kotlinlogging.KLogger
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.*
@@ -227,7 +228,7 @@ class IngesterServer(val config: Config) {
                 null,
                 JobLogContext.SYSTEM,
                 JobLogLevel.SEVERE,
-                "Failed to create job (ID = $jobId, test = ${test}) due to exception: ${e.message}."
+                "Failed to create job (ID = $jobId, test = ${test}) due to exception: ${e.publicMessage()}."
             ))
             transaction {
                 Jobs.update({ Jobs.id eq jobId }) { update ->
