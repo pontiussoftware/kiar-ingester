@@ -4,6 +4,7 @@ import ch.pontius.kiar.api.UserSession
 import ch.pontius.kiar.api.model.status.ErrorStatusException
 import ch.pontius.kiar.api.model.user.Role
 import ch.pontius.kiar.database.institutions.Users
+import io.github.oshai.kotlinlogging.KotlinLogging
 import io.ktor.server.application.createRouteScopedPlugin
 import io.ktor.server.application.install
 import io.ktor.server.routing.Route
@@ -15,6 +16,9 @@ import io.ktor.server.sessions.sessions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
+
+/** The logger used by the [RoleAuthorization] plugin. */
+private val logger = KotlinLogging.logger {}
 
 /**
  * Configuration for the [RoleAuthorization] plugin.
@@ -29,7 +33,8 @@ class RoleAuthorizationConfig {
  *
  * Semantics (unchanged from the previous access manager):
  * - No session → 401
- * - Error while loading the user (including an unknown / inactive user) → 500
+ * - Unknown or inactive user → 401
+ * - Error while loading the user → 500
  * - User's role not among the permitted roles → 403
  *
  * @author Ralph Gasser
@@ -45,12 +50,13 @@ val RoleAuthorization = createRouteScopedPlugin("RoleAuthorization", ::RoleAutho
         val user = withContext(Dispatchers.IO) {
             transaction {
                 try {
-                    Users.getById(session.userId) ?: throw ErrorStatusException(401, "Access denied! Unknown or inactive user.")
-                } catch (_: Throwable) {
+                    Users.getById(session.userId)
+                } catch (e: Throwable) {
+                    logger.error(e) { "Failed to load user ${session.userId} while authorizing a request." }
                     throw ErrorStatusException(500, "Access denied! Error while verifying user.")
                 }
             }
-        }
+        } ?: throw ErrorStatusException(401, "Access denied! Unknown or inactive user.")
 
         /* Compare user's role to permitted roles. */
         if (!permitted.contains(user.role)) {
