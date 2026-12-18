@@ -198,6 +198,7 @@ suspend fun getImageForCollection(call: ApplicationCall) {
     /* Obtain deployment path */
     val deployment = transaction {
         val collection = Collections.getById(collectionId) ?:  throw ErrorStatusException(404, "Collection with ID $collectionId could not be found.")
+        call.currentUser().requireInstitution(collection.institution?.id, "Collection with ID $collectionId cannot be accessed by current user.")
 
         /* Only serve images registered for this collection; the name is a user-controlled path segment otherwise. */
         if (!collection.images.contains(imageName)) {

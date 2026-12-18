@@ -326,6 +326,7 @@ suspend fun getImageForInstitution(call: ApplicationCall) {
 
     /* Start transaction */
     val (imageName, deployment) = transaction {
+        call.currentUser().requireInstitution(institutionId, "Institution with ID $institutionId cannot be accessed by current user.")
         val imageName = Institutions.select(Institutions.imageName).where { Institutions.id eq institutionId }
             .map { it[Institutions.imageName] }.firstOrNull() ?: throw ErrorStatusException(
             404,
