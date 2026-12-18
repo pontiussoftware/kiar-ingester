@@ -3,10 +3,10 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     /* Kotlin JVM version. */
-    kotlin("jvm") version "2.4.20"
+    kotlin("jvm") version "2.5.0"
 
     /* Kotlinx serialization plugin. */
-    id("org.jetbrains.kotlin.plugin.serialization") version "2.4.20"
+    id("org.jetbrains.kotlin.plugin.serialization") version "2.5.0"
 
     /* OpenAPI Generator for Frontend internal API generation. */
     id ("org.openapi.generator") version "7.25.0"
