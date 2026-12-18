@@ -6,7 +6,9 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.decodeFromStream
 import java.net.HttpURLConnection
+import java.net.URI
 import java.net.URL
+import java.net.URLEncoder
 
 /** The [KLogger] instance for [Geocoding]. */
 private val logger: KLogger = KotlinLogging.logger {}
@@ -17,12 +19,18 @@ private val logger: KLogger = KotlinLogging.logger {}
  * @see https://nominatim.org/release-docs/develop/api/Reverse/
  *
  * @author Ralph Gasser
- * @version 1.0.1
+ * @version 1.1.0
  */
 object Geocoding {
 
     /** The [Json] parser used by [Geocoding]. */
     private val JSON = Json { ignoreUnknownKeys = true }
+
+    /** Time to wait for a connection to the geocoding service in milliseconds. */
+    private const val CONNECT_TIMEOUT_MS = 5_000
+
+    /** Time to wait for the geocoding service's answer in milliseconds. */
+    private const val READ_TIMEOUT_MS = 10_000
 
     /**
      * Attempts geocoding to obtain coordinates for the provided address.
@@ -32,13 +40,19 @@ object Geocoding {
      */
     fun geocode(street: String?, city: String, zip: Int): GeocodingResponse? = try {
         /** Reads the search pattern from the parameters map.*/
-        val url: URL = if (street != null) {
-            URL("https://nominatim.openstreetmap.org/search?street=${street.replace(' ', '+')}&city=${city.replace(' ', '+')}&postalcode=$zip&format=json&limit=1&email=info@kimnet.ch")
-        } else {
-            URL("https://nominatim.openstreetmap.org/search?city=${city.replace(' ', '+')}&postalcode=$zip&format=json&limit=1&email=info@kimnet.ch")
+        val query = buildString {
+            if (!street.isNullOrBlank()) {
+                append("street=").append(URLEncoder.encode(street, Charsets.UTF_8)).append('&')
+            }
+            append("city=").append(URLEncoder.encode(city, Charsets.UTF_8))
+            append("&postalcode=").append(zip)
+            append("&format=json&limit=1&email=info@kimnet.ch")
         }
+        val url: URL = URI("https://nominatim.openstreetmap.org/search?$query").toURL()
         val connection = url.openConnection() as HttpURLConnection
         connection.setRequestMethod("GET")
+        connection.connectTimeout = CONNECT_TIMEOUT_MS
+        connection.readTimeout = READ_TIMEOUT_MS
         connection.setRequestProperty("User-Agent", "Mozilla/5.0 (compatible; Kiar/1.0.0; +https://www.kimnet.ch)")
         if (connection.getResponseCode() != 200) {
             logger.error { "Failed to generate coordinates from address: HTTP Status Code ${connection.getResponseCode()}" }
