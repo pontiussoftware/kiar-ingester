@@ -13,8 +13,9 @@ import org.w3c.dom.Document
 import org.w3c.dom.Element
 import org.w3c.dom.Node
 import org.xml.sax.Attributes
+import org.xml.sax.SAXException
 import org.xml.sax.SAXParseException
-import org.xml.sax.helpers.DefaultHandler
+import org.xml.sax.ext.DefaultHandler2
 import javax.xml.parsers.DocumentBuilder
 
 /** The [KLogger] instance for [XmlParsingContext]. */
@@ -25,10 +26,24 @@ private val logger: KLogger = KotlinLogging.logger {}
  *
  * Processing of the individual [SolrInputDocument] is provided by a callback method.
  *
+ * Ordinary well-formedness errors are recorded and skip the affected record. A document type declaration or an exceeded
+ * JDK processing limit ends the parse: the parser is configured to continue after fatal errors, so these would otherwise
+ * be reported and then ignored. For the DOCTYPE check to work, this handler must also be registered as the parser's
+ * lexical handler ([LEXICAL_HANDLER_PROPERTY]).
+ *
  * @author Ralph Gasser
  * @version 1.2.4
  */
-class XmlParsingContext(config: EntityMapping, private val context: ProcessingContext, private val callback: (SolrInputDocument) -> Unit): DefaultHandler() {
+class XmlParsingContext(config: EntityMapping, private val context: ProcessingContext, private val callback: (SolrInputDocument) -> Unit): DefaultHandler2() {
+
+    companion object {
+        /** The SAX property under which this handler must be registered to be told about document type declarations. */
+        const val LEXICAL_HANDLER_PROPERTY = "http://xml.org/sax/properties/lexical-handler"
+
+        /** Prefix of the messages the JDK reports when one of its XML processing limits (JAXP0001xxxx) is exceeded. */
+        private const val JAXP_LIMIT_PREFIX = "JAXP000"
+    }
+
     /** Internal [StringBuffer] used for buffering raw characters during XML parsing. */
     private var buffer = StringBuffer()
 
@@ -135,7 +150,24 @@ class XmlParsingContext(config: EntityMapping, private val context: ProcessingCo
      */
     override fun fatalError(e: SAXParseException) {
         logger.error(e) {  "Fatal SAX parse error encountered while parsing document: ${e.message}." }
+
+        /* An exceeded processing limit is not a per-record problem; continuing would disable the limit. */
+        if (e.message?.startsWith(JAXP_LIMIT_PREFIX) == true) {
+            this.context.log(JobLog(this.context.jobId, null, null, JobLogContext.METADATA, JobLogLevel.SEVERE, "Aborted XML parsing because a processing limit was exceeded at line ${e.lineNumber}, column ${e.columnNumber}."))
+            throw e
+        }
         if (this.error == null) this.error = e
+    }
+
+    /**
+     * Refuses document type declarations. The parser reports them as a fatal error, but then goes on to process the
+     * declaration (and the entities it defines) because it is configured to continue after fatal errors.
+     *
+     * @throws SAXException Always.
+     */
+    override fun startDTD(name: String?, publicId: String?, systemId: String?) {
+        this.context.log(JobLog(this.context.jobId, null, null, JobLogContext.METADATA, JobLogLevel.SEVERE, "Aborted XML parsing because the file contains a document type declaration (DOCTYPE), which is not allowed."))
+        throw SAXException("Document type declarations (DOCTYPE) are not allowed.")
     }
 
     /**

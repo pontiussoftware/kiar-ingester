@@ -49,6 +49,7 @@ class XmlFileSource(private val file: Path): Source<SolrInputDocument> {
              * Otherwise, parsing won't stop. However, the parser wraps the exception we throw. Hence, we need to make
              * this check for the InterruptedException.
              */
+            saxParser.setProperty(XmlParsingContext.LEXICAL_HANDLER_PROPERTY, parser) /* Lets the handler refuse DOCTYPE declarations. */
             try {
                 saxParser.parse(input, parser)
             } catch (e: SAXException) {
