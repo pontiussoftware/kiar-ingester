@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Issue** | #62 |
-| **Status** | Draft |
+| **Status** | Reviewed |
 | **Branch** | `feature/62-published-docker-image` |
 | **Plan** | `doc/plans/62-published-docker-image.md` |
 | **Decisions** | [ADR-0019](../decisions/0019-container-user-set-at-runtime.md) (Proposed) |
@@ -160,4 +160,4 @@ None. Answered in review:
 
 | Date | Reviewer | Outcome |
 |---|---|---|
-| | | |
+| 2026-12-19 | Ralph Gasser | Reviewed |

@@ -16,9 +16,8 @@ workflow. Next comes the job-start check in `ImageDeployment`, the only backend 
 function so that it can be unit-tested without a database. The backend has no test sources yet, so this step adds the
 JUnit setup. Compose, `.env.example` and the documentation follow last, once the behaviour they describe exists.
 
-The user explicitly asked to start planning on 2026-12-19. All decisions and open questions of the spec were answered
-in the draft PR discussion (#63). The spec's status *Reviewed* and its review log entry are still to be set by the
-reviewer.
+The plan was written at the user's request on 2026-12-19, before the spec's status was *Reviewed*. The review was
+recorded the same day, before implementation started.
 
 ## Steps
 
