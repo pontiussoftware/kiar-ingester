@@ -10,10 +10,6 @@ services:
   kiar:
     build:
       context: .
-      args:
-        # Match the owner of the mapped host folders so the container can write to them.
-        KIAR_UID: ${KIAR_UID:-1000}
-        KIAR_GID: ${KIAR_GID:-1000}
     image: kiar-ingest:${KIAR_VERSION:-latest}
     container_name: kiar-ingest
     restart: unless-stopped

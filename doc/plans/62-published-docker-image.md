@@ -23,7 +23,7 @@ recorded the same day, before implementation started.
 
 ### 1. Runtime user set at start, not at build — covers R1, R2, R3, R4, R7, R11
 
-- [ ] `Dockerfile` runtime stage:
+- [x] `Dockerfile` runtime stage:
   - remove `ARG KIAR_UID/KIAR_GID`;
   - create the default user `kiar` as 1000:1000. Keep removing the stock `ubuntu` user, and don't create a home
     directory;
@@ -31,14 +31,14 @@ recorded the same day, before implementation started.
   - keep `/config` and `/data/*` owned by 1000:1000;
   - set `ENV HOME=/tmp`;
   - set `USER 1000:1000` (numeric).
-- [ ] `docker-compose.yml`: remove the `build.args` UID/GID. The `build:` section stays until step 4.
-- [ ] Test: new `docker/smoke-test.sh` (bash, needs Docker). It builds or takes an image name and runs these cases on
+- [x] `docker-compose.yml`: remove the `build.args` UID/GID. The `build:` section stays until step 4.
+- [x] Test: new `docker/smoke-test.sh` (bash, needs Docker). It builds or takes an image name and runs these cases on
   named volumes whose owner is set by a helper container (`chown`):
   - `--user 1234:1234` on empty volumes: config, database and log are created, the container becomes healthy, and
     every created file belongs to 1234:1234 (A1);
   - no `--user`: `docker inspect` shows `1000:1000`, and the container starts (A3);
   - volumes created by the previous image (owner 1000) start under the new image with the default user (A11).
-- [ ] Verify: `docker build -t kiar-ingest:62 . && docker/smoke-test.sh kiar-ingest:62`
+- [x] Verify: `docker build -t kiar-ingest:62 . && docker/smoke-test.sh kiar-ingest:62`
 
 ### 2. Start-up check that the folders are writable — covers R5, R7
 
@@ -99,6 +99,9 @@ recorded the same day, before implementation started.
   - upgrading (back up `/data/db`, change `KIAR_VERSION`, `docker compose pull`);
   - building locally with the override file;
   - running `docker/smoke-test.sh`.
+- [ ] `doc/DOCKER.md` also explains named volumes. While one is still empty, Docker copies the owner of the image's
+  folder onto it each time it is mounted, so with `--user` either map host folders, which is the recommended way,
+  or mount the volume with `nocopy`.
 - [ ] `doc/architecture.md`: §8.9 gets a sentence on the start-up checks and the job-start check, and §3 (file system
   row) notes that deployment targets must be writable.
 - [ ] Verify: every command in `DOCKER.md` is run once, as written, against the image from step 1 (A10).
@@ -147,3 +150,4 @@ recorded the same day, before implementation started.
 
 | Date | Step | Deviation | Spec updated? |
 |---|---|---|---|
+| 2026-12-19 | 1 | `smoke-test.sh` mounts its named volumes with `nocopy`. Without it, Docker copies the owner of the image's (empty) folder onto an empty volume at every mount, which undid the test's chown. This also affects operators who use named volumes with `--user`, so step 5 gained a bullet to document it. | No |
