@@ -25,3 +25,4 @@ for why.
 | [0016](0016-server-side-sessions.md) | Use server-side, in-memory sessions | architecture | Accepted |
 | [0017](0017-roles-scoped-to-tenant.md) | Authorize by three roles, scoped to the user's institution and participant | domain | Accepted |
 | [0018](0018-public-security-issues.md) | File security fixes as public issues with minimal detail | process | Accepted |
+| [0019](0019-container-user-set-at-runtime.md) | The container runs as a user set at runtime with --user | architecture | Proposed |
