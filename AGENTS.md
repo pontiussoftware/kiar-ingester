@@ -24,3 +24,5 @@ easy to get wrong:
   untranslated. Check with `npm run i18n:check` (architecture §8.8).
 - `Schema.kt` only creates missing tables. Column changes need a migration described in the PR.
 - The definition of done for every change is in [doc/plans/template.md](doc/plans/template.md).
+- Do not mention coding agents in code comments, issues, pull requests or commit messages. That covers
+  `Co-Authored-By` trailers, "Generated with …" footers and agent or model names.
