@@ -7,6 +7,10 @@ issue → branch `<type>/<issue>-<slug>` from `main` → spec in `doc/specs/` re
 `doc/plans/` → implementation that records deviations → PR linking all of it. Decisions are recorded as ADRs in
 [doc/decisions/](doc/decisions/README.md).
 
+The `spec-driven` plugin (`/spec`, `/plan`, `/implement`, `/decide`) is enabled for this repository in
+`.claude/settings.json`. Trust the folder once. If `/plugin` then lists the plugin as enabled but not installed,
+run `claude plugin install spec-driven@pontius --scope project`.
+
 ## Project conventions
 
 The architecture and its rationale are in [doc/architecture.md](doc/architecture.md). The rules that are

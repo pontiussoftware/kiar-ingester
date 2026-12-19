@@ -264,15 +264,15 @@ security fixes (ADR-0018).
 
 | Item | Impact | Tracked |
 |---|---|---|
-| No backend tests (`kiar-ingest/src/test` doesn't exist); the frontend has only the default spec | The scenarios in §10 are guarded by code review alone. | — |
-| No schema migrations: `Schema.kt` only creates missing tables | Column changes need manual SQL on existing databases. | — |
-| Purge-then-add relies on Solr not committing in between (server-side `autoCommit`/`autoSoftCommit` config) | With auto-commit enabled, a participant's data can be briefly or permanently missing after a failed ingest. | — |
-| Commits are per collection: one collection can commit while the next fails and rolls back | Collections of one configuration can disagree after a failed commit. | — |
-| One job thread for all participants | A long ingest delays every other job. | — |
-| In-memory sessions | Every restart logs everyone out; single instance only. | — |
-| Dead code: `database/publication/Records.kt` isn't in `Schema` and isn't used; `Config.cli` is never read | Misleads readers. | — |
-| Committed generated client (`kiar-ui/openapi/`) and generator version drift | Regenerating produces large diffs that are unrelated to the API change. | — |
-| Geocoding depends on the public Nominatim service | Saving institutions depends on an external, rate-limited service. | — |
+| No backend tests (`kiar-ingest/src/test` doesn't exist); the frontend has only the default spec | The scenarios in §10 are guarded by code review alone. | #51 |
+| No schema migrations: `Schema.kt` only creates missing tables | Column changes need manual SQL on existing databases. | #52 |
+| Purge-then-add relies on Solr not committing in between (server-side `autoCommit`/`autoSoftCommit` config) | With auto-commit enabled, a participant's data can be briefly or permanently missing after a failed ingest. | #53 |
+| Commits are per collection: one collection can commit while the next fails and rolls back | Collections of one configuration can disagree after a failed commit. | Accepted: [ADR-0009](decisions/0009-purge-and-replace-per-participant.md) |
+| One job thread for all participants | A long ingest delays every other job. | Accepted: [ADR-0008](decisions/0008-one-job-at-a-time.md) |
+| In-memory sessions | Every restart logs everyone out; single instance only. | Accepted: [ADR-0016](decisions/0016-server-side-sessions.md) |
+| Dead code: `database/publication/Records.kt` isn't in `Schema` and isn't used; `Config.cli` is never read | Misleads readers. | #54 |
+| Committed generated client (`kiar-ui/openapi/`) and generator version drift | Regenerating produces large diffs that are unrelated to the API change. | Accepted: [ADR-0012](decisions/0012-generated-api-client.md) |
+| Geocoding depends on the public Nominatim service | Saving institutions depends on an external, rate-limited service. | #55 |
 
 ## 12. Glossary
 
