@@ -73,14 +73,14 @@ recorded the same day, before implementation started.
 
 ### 4. Compose runs the published image, the build moves to an override — covers R8, R9
 
-- [ ] `docker-compose.yml`:
+- [x] `docker-compose.yml`:
   - `image: ghcr.io/pontiussoftware/kiar-ingester:${KIAR_VERSION:-latest}` and `user: "${KIAR_UID:-1000}:${KIAR_GID:-1000}"`;
   - no `build:` section;
   - commented examples for a second media target under `/data/media/<name>` and for read-only source mounts.
-- [ ] New `docker-compose.build.yml`, containing only `build: .` for the `kiar` service.
-- [ ] `.env.example`: `KIAR_UID`/`KIAR_GID` now describe the runtime user, `KIAR_VERSION` names a published tag, and
+- [x] New `docker-compose.build.yml`, containing only `build: .` for the `kiar` service.
+- [x] `.env.example`: `KIAR_UID`/`KIAR_GID` now describe the runtime user, `KIAR_VERSION` names a published tag, and
   one variable is added per extra media folder.
-- [ ] Verify (A8):
+- [x] Verify (A8):
   - `docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build` builds as
     `ghcr.io/pontiussoftware/kiar-ingester:<KIAR_VERSION>` and starts;
   - after `docker compose down`, `docker compose up -d` starts that image without building;

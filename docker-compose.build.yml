@@ -1,0 +1,11 @@
+# Builds the KIAR Ingest image from this source tree instead of pulling the published one. Use it together with
+# docker-compose.yml:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+#
+# The image is tagged with the published name and KIAR_VERSION, so a later `docker compose up -d` without this file
+# runs the local build until a published image of that version is pulled.
+services:
+  kiar:
+    build:
+      context: .
