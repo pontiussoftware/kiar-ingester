@@ -4,7 +4,7 @@
 |---|---|
 | **Issue** | #62 |
 | **Spec** | `doc/specs/62-published-docker-image.md` |
-| **Status** | In progress |
+| **Status** | Done |
 | **Author / date** | Ralph Gasser, 2026-12-19 |
 
 ## Approach
@@ -144,18 +144,18 @@ recorded the same day, before implementation started.
 
 ## Definition of done
 
-- [ ] All steps above ticked, all acceptance criteria of the spec confirmed
-- [ ] Backend builds with JDK 21: `./gradlew :kiar-ingest:build` (runs `:kiar-ingest:test` where tests exist)
-- [ ] Frontend: does not apply, no change in `kiar-ui/` (the image build still compiles it, step 1)
-- [ ] Routes or DTOs changed: does not apply, no API change
-- [ ] Tables changed: does not apply, no schema change (existing databases are covered by A11)
-- [ ] UI text changed: does not apply, no UI change
-- [ ] Invariants listed in the spec have a test that fails if they are broken: the definition of done is the only
+- [x] All steps above ticked, all acceptance criteria of the spec confirmed
+- [x] Backend builds with JDK 21: `./gradlew :kiar-ingest:build` (runs `:kiar-ingest:test` where tests exist). BUILD SUCCESSFUL, `ImageDeploymentTargetTest` 4 tests (1 skipped on Windows, all 4 pass on Linux)
+- [x] Frontend: does not apply, no change in `kiar-ui/` (the image build still compiles it, step 1)
+- [x] Routes or DTOs changed: does not apply, no API change
+- [x] Tables changed: does not apply, no schema change (existing databases are covered by A11)
+- [x] UI text changed: does not apply, no UI change
+- [x] Invariants listed in the spec have a test that fails if they are broken: the definition of done is the only
   invariant touched; R6 has `ImageDeploymentTargetTest`, and the container behaviour has `docker/smoke-test.sh`
-- [ ] Documentation this change invalidates (`doc/DOCKER.md`, `doc/architecture.md`, `.env.example`) is updated in
+- [x] Documentation this change invalidates (`doc/DOCKER.md`, `doc/architecture.md`, `.env.example`) is updated in
   this PR
-- [ ] Spec status set to *Implemented*; ADR-0019 set to *Accepted*; this plan set to *Done*
-- [ ] PR body follows `.github/PULL_REQUEST_TEMPLATE.md`
+- [x] Spec status set to *Implemented*; ADR-0019 set to *Accepted*; this plan set to *Done*
+- [x] PR body follows `.github/PULL_REQUEST_TEMPLATE.md`
 
 ## Deviations
 

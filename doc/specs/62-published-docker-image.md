@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | **Issue** | #62 |
-| **Status** | Reviewed |
+| **Status** | Implemented |
 | **Branch** | `feature/62-published-docker-image` |
 | **Plan** | `doc/plans/62-published-docker-image.md` |
-| **Decisions** | [ADR-0019](../decisions/0019-container-user-set-at-runtime.md) (Proposed) |
+| **Decisions** | [ADR-0019](../decisions/0019-container-user-set-at-runtime.md) |
 | **Author / date** | Ralph Gasser, 2026-12-19 |
 
 ## 1. Context
@@ -141,7 +141,7 @@ Only deployment files change, plus one check in the ingest pipeline. There's no 
 ## 6. Decisions needed
 
 - [x] **How the container user matches the host folders.** Decided: at runtime with `--user` / `user:`. No root start
-  and no `PUID`/`PGID`. → [ADR-0019](../decisions/0019-container-user-set-at-runtime.md) (Proposed)
+  and no `PUID`/`PGID`. → [ADR-0019](../decisions/0019-container-user-set-at-runtime.md)
 - [x] **The default UID/GID of the image.** Decided: **1000:1000**. It matches every existing installation (R11), and
   compose passes the user explicitly anyway. Recorded in ADR-0019.
 - [x] **The layout of media targets.** Decided: `doc/DOCKER.md` documents `/data/media/<name>` (one mapping per target)

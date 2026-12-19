@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
+| **Status** | Accepted |
 | **Kind** | architecture |
 | **Date** | 2026-12-19 |
 | **Origin** | #62 / `doc/specs/62-published-docker-image.md` |
