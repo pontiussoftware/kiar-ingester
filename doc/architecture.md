@@ -4,7 +4,7 @@ The current architecture of KIAR Ingester in one place, structured after [arc42]
 to the sections that pay off. It explains *what* the system is and *why* it is built the way it is; every
 decision it states has its rationale in [decisions/](decisions/README.md).
 
-Conventions: every section opens with a one-paragraph summary; statements about the code name the file
+**Conventions:** every section opens with a one-paragraph summary; statements about the code name the file
 that proves them; omitted sections are listed at the end with the reason. Kotlin paths are relative to
 `kiar-ingest/src/main/kotlin/ch/pontius/kiar/` unless they start with a module or folder name.
 
@@ -13,10 +13,10 @@ that proves them; omitted sections are listed at the end with the reason. Kotlin
 ## 1. Introduction and goals
 
 KIAR Ingester (the "KIAR Dashboard") collects object metadata and images from museums and other heritage
-institutions, normalises them into Apache Solr documents, deploys preview images, and republishes the
-result through OAI-PMH and SRU. Participants deliver exports as files, either uploaded through the dashboard
-or dropped into a watched folder. Administrators configure how each export is mapped. Managers and viewers
-follow their institutions' jobs.
+institutions, normalises them into Apache Solr documents, deploys preview images, and publishes them to the configured
+Apache Solr instance. In addition, it can provide results through OAI-PMH and SRU. Participants deliver exports as files, 
+either uploaded through the dashboard or dropped into a watched folder. Administrators configure how each export is mapped. 
+Managers and viewers follow their institutions' jobs.
 
 ### 1.1 Requirements overview
 

@@ -10,11 +10,11 @@
 
 ## Context
 
-Aggregators (such as Europeana) and portals harvest KIAR data through standard protocols. The ingested data already lives in Solr, one document per object, in per-purpose collections.
+Aggregators (such as EUROPEANA) and portals harvest KIAR data through standard protocols. The ingested data already lives in Solr, one document per object, in per-purpose collections.
 
 ## Decision
 
-The public endpoints `GET/POST /api/{collection}/oai-pmh` and `GET /api/{collection}/sru` query Solr directly (`servers/oai/OaiServer.kt`, `servers/sru/SruServer.kt`). They map Solr documents to Dublin Core, Europeana EDM or raw Solr XML on the fly (`servers/mapper/`). No local copy of the records is kept. Publication is switched on per collection (OAI and SRU flags on the collection configuration), OAI sets are derived from whitelisted fields, and resumption tokens are kept in a bounded in-memory cache.
+The public endpoints `GET/POST /api/{collection}/oai-pmh` and `GET /api/{collection}/sru` query Solr directly (`servers/oai/OaiServer.kt`, `servers/sru/SruServer.kt`). They map Solr documents to Dublin Core, EUROPEANA EDM or raw Solr XML on the fly (`servers/mapper/`). No local copy of the records is kept. Publication is switched on per collection (OAI and SRU flags on the collection configuration), OAI sets are derived from whitelisted fields, and resumption tokens are kept in a bounded in-memory cache.
 
 ## Consequences
 

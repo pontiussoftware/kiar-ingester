@@ -10,7 +10,7 @@
 
 ## Context
 
-Re-users and aggregators such as Europeana need machine-readable rights for every object. Source systems express rights as free text, in German and in local variants.
+Re-users and aggregators such as EUROPEANA need machine-readable rights for every object. Source systems express rights as free text, in German and in local variants.
 
 ## Decision
 
