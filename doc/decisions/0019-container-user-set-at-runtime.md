@@ -25,7 +25,8 @@ The operator sets the container's user when starting it, with `docker run --user
 image:
 
 - runs under any numeric UID/GID, including one without an `/etc/passwd` entry, and never as root;
-- has a non-root default user for a bare `docker run`. The UID/GID is decided in the spec for #62;
+- has the non-root default user 1000:1000 for a bare `docker run`. This matches the folders of existing
+  installations, which the former build arguments created with UID 1000 by default;
 - never changes the ownership or permissions of mapped folders;
 - checks at start-up that the folders it must write to are writable, and stops with a message naming the folder and
   the UID:GID it runs as.

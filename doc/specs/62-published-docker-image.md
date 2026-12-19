@@ -78,7 +78,7 @@ change sets at build time is the same for everyone who pulls it.
 |---|---|
 | R1 | The image runs correctly under any numeric UID/GID passed at runtime, including one without an `/etc/passwd` entry. Everything the application needs from the image (`/opt/kiar`, the entrypoint) is readable and executable by any user. |
 | R2 | The process has a writable home and a writable temporary folder under any UID (for example `HOME=/tmp`), independent of the mapped folders. |
-| R3 | Without `--user` the image runs as a non-root default user (UID/GID see *Decisions needed*). It never runs as root. |
+| R3 | Without `--user` the image runs as the non-root default user 1000:1000. It never runs as root. |
 | R4 | Ownership is no longer a build parameter: the `KIAR_UID`/`KIAR_GID` build arguments are removed from `Dockerfile`, `docker-compose.yml` and `.env.example`. |
 | R5 | At start-up the entrypoint checks that `/config` (or the folder of `$KIAR_CONFIG`), the database folder, the ingest folder and the log folder exist or can be created, and are writable. If one isn't, the container exits with a non-zero code before the JVM starts. The message names the folder and the UID:GID the container runs as. |
 | R6 | When a job starts, every image deployment target is checked for writability, together with the existing check that it exists (`ImageDeployment.kt`). A non-writable target fails the job before the first document, with a log entry naming the deployment and its path. A test run checks too, but writes nothing. |
@@ -98,7 +98,7 @@ Only deployment files change, plus one check in the ingest pipeline. There's no 
   - make `/opt/kiar` world-readable and `entrypoint.sh` world-executable;
   - keep `/config` and `/data/*` as mount points owned by the default user (they're only used when nothing is mapped);
   - set `ENV HOME=/tmp` (`/tmp` is world-writable with the sticky bit in the Temurin base image);
-  - `USER <default uid>:<default gid>`, numeric, so the non-root check of orchestrators works.
+  - `USER 1000:1000`, numeric, so the non-root check of orchestrators works.
 - **`docker/entrypoint.sh`:**
   - after generating `config.json` and reading the paths, a `check_writable` function for each folder:
     `mkdir -p`, then a write test (create and remove a probe file);
@@ -133,7 +133,7 @@ Only deployment files change, plus one check in the ingest pipeline. There's no 
 | A5 | With `/data/db` mapped to a folder the runtime user can't write, the container exits non-zero within seconds, without starting the JVM. The log names `/data/db` and the UID:GID. The same holds for `/config`, `/data/ingest` and `/data/logs`. | R5 |
 | A6 | A job whose image deployment points at a read-only mount fails before the first document, with a log entry naming the deployment and the path. Nothing is written to Solr. | R6 |
 | A7 | A unit test covers the non-writable deployment target in `ImageDeployment`. | R6 |
-| A8 | `docker compose up -d` with `.env` from `.env.example` pulls `ghcr.io/pontiussoftware/kiar-ingester` and starts without a local build. `docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build` builds from source and starts. | R8 |
+| A8 | `docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build` builds the image from source as `ghcr.io/pontiussoftware/kiar-ingester:${KIAR_VERSION}` and starts. Afterwards, `docker compose up -d` with `.env` from `.env.example` starts that image without a build. Pulling it from GHCR is #61's acceptance criterion, since #61 publishes the image this change defines. | R8 |
 | A9 | Two image deployments pointing at two mapped host folders, as shown in the compose example, each receive their images. A read-only source mount is read, and nothing is written there. | R9, R6 |
 | A10 | `doc/DOCKER.md` covers every topic listed in R10, and the commands it shows work as written. | R10 |
 | A11 | A data folder produced by the current image (UID 1000, built with the old build arguments) runs under the new image with the default `.env`, with no change of ownership. Users, configuration and job history are intact. | R11 |
@@ -142,27 +142,19 @@ Only deployment files change, plus one check in the ingest pipeline. There's no 
 
 - [x] **How the container user matches the host folders.** Decided: at runtime with `--user` / `user:`. No root start
   and no `PUID`/`PGID`. → [ADR-0019](../decisions/0019-container-user-set-at-runtime.md) (Proposed)
-- [ ] **The default UID/GID of the image.** Options:
-  - **1000:1000.** Matches every existing installation (R11) and the usual first user on a Linux host.
-  - **10001:10001.** Avoids overlapping with real host users, a common hardening recommendation.
-
-  Recommendation: **1000:1000**. Compose and `.env.example` pass the user explicitly anyway, so the default only
-  matters for a bare `docker run`, and keeping it avoids breaking existing hosts. Recorded in ADR-0019 once answered.
-- [ ] **The layout of media targets.** Options:
-  - one root `/data/media` with a sub-folder per target (`/data/media/<name>`, each mapped separately);
-  - free container paths per target.
-
-  Both already work, since the path is free text in the UI. Recommendation: **document `/data/media/<name>` as the
-  convention**, and mention that any path works. This is a convention only, so no ADR is needed.
+- [x] **The default UID/GID of the image.** Decided: **1000:1000**. It matches every existing installation (R11), and
+  compose passes the user explicitly anyway. Recorded in ADR-0019.
+- [x] **The layout of media targets.** Decided: `doc/DOCKER.md` documents `/data/media/<name>` (one mapping per target)
+  as the convention and mentions that any container path works, since the path is free text in the UI. This is a
+  convention only, so no ADR is needed.
 
 ## 7. Open questions
 
-1. **Order relative to #61.** A8 pulls the published image, which exists only once #61 is done. Should A8 be checked
-   after #61 is merged? Proposed: yes, and until then A8 is checked by tagging a local build as
-   `ghcr.io/pontiussoftware/kiar-ingester:<tag>`.
-2. **R6 adds a backend check** (writability of deployment targets at job start). The issue asks for early failure but
-   names only the entrypoint. Is the check in `ImageDeployment` in scope?
-3. **Default UID:** 1000 (recommended) or 10001?
+None. Answered in review:
+
+- **Order relative to #61.** This change defines the image, and #61 publishes it, so #62 comes first. A8 is checked
+  with a local build under the published name. Pulling from GHCR is verified in #61.
+- **R6, the writability check for deployment targets at job start,** is in scope.
 
 ## 8. Review log
 
