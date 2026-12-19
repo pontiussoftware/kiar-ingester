@@ -88,7 +88,7 @@ recorded the same day, before implementation started.
 
 ### 5. Operator documentation — covers R10, R9
 
-- [ ] `doc/DOCKER.md` rewritten. It covers:
+- [x] `doc/DOCKER.md` rewritten. It covers:
   - pulling a version;
   - the folder table with read/write and read-only marked;
   - choosing the UID/GID and preparing ownership (`chown`, or an existing owner);
@@ -99,12 +99,13 @@ recorded the same day, before implementation started.
   - upgrading (back up `/data/db`, change `KIAR_VERSION`, `docker compose pull`);
   - building locally with the override file;
   - running `docker/smoke-test.sh`.
-- [ ] `doc/DOCKER.md` also explains named volumes. While one is still empty, Docker copies the owner of the image's
+- [x] `doc/DOCKER.md` also explains named volumes. While one is still empty, Docker copies the owner of the image's
   folder onto it each time it is mounted, so with `--user` either map host folders, which is the recommended way,
   or mount the volume with `nocopy`.
-- [ ] `doc/architecture.md`: §8.9 gets a sentence on the start-up checks and the job-start check, and §3 (file system
+- [x] `doc/architecture.md`: §8.9 gets a sentence on the start-up checks and the job-start check, and §3 (file system
   row) notes that deployment targets must be writable.
-- [ ] Verify: every command in `DOCKER.md` is run once, as written, against the image from step 1 (A10).
+- [x] Verify: every command in `DOCKER.md` is run once, as written, against the image from step 1 (A10). Done with the local build tagged `ghcr.io/pontiussoftware/kiar-ingester:62-test`. `docker compose pull` and the
+  published version tags can only be run once #61 publishes the image.
 
 ### 6. End-to-end acceptance with a job — covers R1, R6, R7, R9
 
