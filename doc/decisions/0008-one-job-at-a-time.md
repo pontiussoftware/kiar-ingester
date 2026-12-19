@@ -14,7 +14,9 @@ An ingest purges and re-adds a participant's documents in shared Solr collection
 
 ## Decision
 
-We run jobs on a single-threaded executor (`IngesterServer`: `Executors.newSingleThreadExecutor`, used as a coroutine dispatcher). Scheduling returns immediately, and a job can't be scheduled twice (`IngesterServer.scheduleJob`). On server start, jobs still `RUNNING` or `SCHEDULED` are marked `INTERRUPTED` and can be rescheduled.
+At most one job runs its pipeline at any time. A scheduled job waits until the running job has completed, failed or been aborted. Jobs are executed by `IngesterServer` on a single-threaded executor (`Executors.newSingleThreadExecutor`, used as a coroutine dispatcher). Scheduling returns immediately, and a job can't be scheduled twice (`IngesterServer.scheduleJob`). On server start, jobs still `RUNNING` or `SCHEDULED` are marked `INTERRUPTED` and can be rescheduled.
+
+**Not yet enforced:** the single thread alone doesn't serialise jobs. The pipeline stages run on `Dispatchers.IO` (`flowOn`), so while one job waits for its next document, the next job's coroutine can start on the freed thread. Tracked in #56.
 
 ## Consequences
 

@@ -47,7 +47,7 @@ Inferred from the code and its comments; to be confirmed by the project lead.
 |---|---|
 | Administrators (`Role.ADMINISTRATOR`) | Configure Solr instances, mappings, job templates, institutions, collections and users. |
 | Managers (`Role.MANAGER`) | Upload exports and run or abort jobs for their own institution's participant, and maintain their institution's data and images. |
-| Viewers (`Role.VIEWER`) | See the job dashboard and logs. |
+| Viewers (`Role.VIEWER`) | See the job dashboard (no job logs; see #59). |
 | Harvesters and portals | Consume OAI-PMH and SRU, and the Solr collections directly. |
 | Operators | Run the container, map the data folders, keep Solr reachable. |
 
@@ -55,7 +55,7 @@ Inferred from the code and its comments; to be confirmed by the project lead.
 
 | Constraint | Consequence |
 |---|---|
-| JVM 21, Kotlin 2.4 (`build.gradle.kts`) | Builds need JDK 21; newer JDKs fail on the JVM target. |
+| JVM 21, Kotlin 2.5 (`build.gradle.kts`) | Builds need JDK 21; newer JDKs fail on the JVM target. |
 | Apache Solr is the publication store, with schemas owned outside this project | Field validation is derived at runtime from each collection's Solr schema (§8.3), and field names follow the Solr schema's German names (`ingester/solrj/Field.kt`). |
 | SQLite as the only local store, opened with `foreign_keys=on` and serialisable isolation (`Application.kt`) | Single-node deployment, and no concurrent writers outside this process. |
 | Standard protocols for publication: OAI-PMH 2.0, Dublin Core, Europeana EDM, SRU | Mappers must stay schema-conformant (`servers/mapper/Formats.kt`). |
@@ -137,7 +137,7 @@ The handful of choices that shape everything else. Their rationale is in the lin
 | Area | Responsibility |
 |---|---|
 | `components/admin` | Admin dashboard and editors for mappings, Solr configurations and job templates. |
-| `components/dashboard` | Job dashboard (current and history) and job logs, for managers and viewers. |
+| `components/dashboard` | Job dashboard (current and history) for managers and viewers, and job logs for managers. |
 | `components/institution`, `collection`, `user` | Master data lists, dialogs and image management. |
 | `components/session` | Login, profile, forbidden page. |
 | `services` | Authentication, route guards per role (`guards.ts`), language, paginator i18n. |
@@ -171,8 +171,10 @@ not a test.
 for a test run. The other outcomes are `FAILED`, `ABORTED`, and `INTERRUPTED` (on server start, any job
 still `RUNNING`/`SCHEDULED` is marked `INTERRUPTED`). Jobs from a file watcher start at `HARVESTED`.
 
-- Jobs run **one at a time** on a single-threaded dispatcher. Scheduling returns immediately, and a job
-  can't be scheduled twice (`IngesterServer.scheduleJob`).
+- Jobs are meant to run **one at a time** ([ADR-0008](decisions/0008-one-job-at-a-time.md)) and are launched
+  on a single-threaded dispatcher. Because the pipeline stages run on `Dispatchers.IO`, that alone doesn't
+  stop two jobs from interleaving (#56). Scheduling returns immediately, and a job can't be scheduled twice
+  (`IngesterServer.scheduleJob`).
 - Abort is cooperative: it sets a flag in the `ProcessingContext`, and the flow stops at the next document.
 - File watchers poll every 10 s and wait until the file is unchanged for 5 s. They claim the file by an
   atomic move before creating the job row, and move it back if that fails (`FileWatcher.kt`).
@@ -198,6 +200,10 @@ Solr being unreachable. Per-document problems never fail the job. Their outcome 
 and a context (`METADATA`, `RESOURCE`, `SYSTEM`) (`ProcessingContext.kt`, `api/model/job/JobLog*.kt`).
 Logs are buffered and flushed in batches of 100, and purged after `jobLogRetentionDays`
 (`tasks/PurgeJobLogTask.kt`).
+
+Today the counters are derived from log levels, per log entry: `VALIDATION` counts as skipped, `ERROR`
+and `SEVERE` count as errors, and `WARNING` counts nothing (`ProcessingContext.log`). The intended
+per-document model is [ADR-0013](decisions/0013-job-outcome-semantics.md), tracked in #58.
 
 ### 8.5 Security
 
@@ -264,10 +270,11 @@ security fixes (ADR-0018).
 
 | Item | Impact | Tracked |
 |---|---|---|
-| No backend tests (`kiar-ingest/src/test` doesn't exist); the frontend has only the default spec | The scenarios in §10 are guarded by code review alone. | #51 |
+| No backend tests (`kiar-ingest/src/test` doesn't exist); the frontend has only two specs (`app.component.spec.ts`, `login.component.spec.ts`) | The scenarios in §10 are guarded by code review alone. | #51 |
 | No schema migrations: `Schema.kt` only creates missing tables | Column changes need manual SQL on existing databases. | #52 |
 | Purge-then-add relies on Solr not committing in between (server-side `autoCommit`/`autoSoftCommit` config) | With auto-commit enabled, a participant's data can be briefly or permanently missing after a failed ingest. | #53 |
 | Commits are per collection: one collection can commit while the next fails and rolls back | Collections of one configuration can disagree after a failed commit. | Accepted: [ADR-0009](decisions/0009-purge-and-replace-per-participant.md) |
+| Jobs can interleave although they are meant to run one at a time | Concurrent purge, commit and rollback on a shared collection can discard or expose another job's data. | #56 |
 | One job thread for all participants | A long ingest delays every other job. | Accepted: [ADR-0008](decisions/0008-one-job-at-a-time.md) |
 | In-memory sessions | Every restart logs everyone out; single instance only. | Accepted: [ADR-0016](decisions/0016-server-side-sessions.md) |
 | Dead code: `database/publication/Records.kt` isn't in `Schema` and isn't used; `Config.cli` is never read | Misleads readers. | #54 |
@@ -287,7 +294,7 @@ security fixes (ADR-0018).
 | Test run | Ingest with `DummySink`: validation and logs, without writing to Solr. |
 | Image deployment | Target folder, format and maximum size for preview images. |
 | Selector | JSONPath filter on a Solr collection that decides which documents it receives. |
-| Rights statement | Normalised rights information (`_rights_`, `_rights_url_`) set by the `RIGHTS` transformer. |
+| Rights statement | Rights information normalised to rightsstatements.org and Creative Commons (`_rights_`, `_rights_long_`, `_rights_url_`) by the `RIGHTS` transformer ([ADR-0015](decisions/0015-normalise-rights-statements.md)). |
 | LV95 / WGS84 | Swiss and global coordinate reference systems supported by the coordinate parsers. |
 
 ## Omitted sections

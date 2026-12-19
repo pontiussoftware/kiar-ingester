@@ -27,6 +27,8 @@ The rules below were stated by the project lead on 2026-09-29.
   - A document that is skipped in any target collection counts as an error, and the log names the collection.
   - "Image smaller than the maximum size" is a warning (orange).
 
+**Partly implemented:** the job-status rules hold in the code. The counter rules don't yet: `ProcessingContext.log` still derives the counters from log levels, per log entry rather than per document (validation rejections count orange, warnings count nothing). Tracked in #58.
+
 ## Consequences
 
 **Positive**
@@ -42,4 +44,4 @@ The rules below were stated by the project lead on 2026-09-29.
 ## Alternatives considered
 
 - **Fail the job above an error threshold**: not chosen. A threshold is arbitrary and would withhold valid data.
-- **Derive counters from log levels**: rejected (the audit finding above).
+- **Derive counters from log levels**: rejected (the audit finding above). This is still the current implementation (#58).

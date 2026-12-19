@@ -14,7 +14,7 @@ Re-users and aggregators such as EUROPEANA need machine-readable rights for ever
 
 ## Decision
 
-The `RIGHTS` transformer (`ingester/processors/transformers/RightsTransformer.kt`) maps each document's rights value to a known statement from `RightStatement.DEFAULT` (`api/model/masterdata/RightStatement.kt`): rightsstatements.org (`InC`, `InC-EDU`, `CNE`, …) and Creative Commons and public-domain marks. It sets `_rights_` (short name), the long name and `_rights_url_`. It also knows a few German aliases used by specific participants (KIM.bl, AMBL).
+The `RIGHTS` transformer (`ingester/processors/transformers/RightsTransformer.kt`) maps each document's rights value to a known statement from `RightStatement.DEFAULT` (`api/model/masterdata/RightStatement.kt`): rightsstatements.org (`InC`, `InC-EDU`, `CNE`, …) and Creative Commons and public-domain marks. It sets `_rights_` to the statement's short name, plus the long name (`_rights_long_`) and `_rights_url_`. It also knows a few German aliases used by specific participants (KIM.bl, AMBL).
 
 - A document without a rights value gets `CNE` (Copyright Not Evaluated).
 - A document with an unknown value is skipped and logged as a validation error.
@@ -39,4 +39,4 @@ The statements and their aliases stay in code (`RightStatement.DEFAULT` and `Rig
 - **Pass rights through as free text**: rejected, because it isn't machine-readable and is unusable for EDM.
 - **Reject documents without rights**: not chosen, because it would withhold large parts of some exports. `CNE` states the uncertainty honestly.
 
-*Found while writing this record:* in `RightStatement.DEFAULT`, the URLs of `CC0` (the Public Domain Mark URL) and `PDM` (the CC0 URL) are swapped, and `InC` is listed twice. This is a bug, fixed separately in #48.
+*Found while writing this record:* in `RightStatement.DEFAULT`, the URLs of `CC0` (the Public Domain Mark URL) and `PDM` (the CC0 URL) are swapped, and `InC` is listed twice. This is a bug, fixed separately in #48. Also not yet implemented: for known values and aliases, the transformer leaves `_rights_` as delivered instead of setting the short name. Tracked in #48 as well.

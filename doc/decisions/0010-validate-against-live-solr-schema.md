@@ -14,7 +14,7 @@ The Solr schemas that KIAR publishes to are owned outside this project, and thei
 
 ## Decision
 
-Before writing, the sink validates every document against the schema of each target collection, fetched from Solr (`ingester/processors/sinks/FieldValidator.kt`, `ApacheSolrSink.kt`). Fields, dynamic fields, required and multi-valued flags, and defaults are checked. Copy fields and `_version_`/`_random_` are skipped. An invalid optional field is dropped with a log entry, and an invalid or missing required field rejects the document.
+Before writing, the sink validates every document against the schema of each target collection, fetched from Solr (`ingester/processors/sinks/AbstractApacheSolrSink.kt`, with `FieldValidator.kt`). Fields, dynamic fields, required and multi-valued flags, and defaults are checked. Copy fields and `_version_`/`_random_` are skipped. An invalid optional field is dropped with a log entry, and an invalid or missing required field rejects the document.
 
 ## Consequences
 

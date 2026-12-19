@@ -10,7 +10,7 @@
 
 ## Context
 
-The dashboard is a same-origin SPA (ADR-0003). Administrators must be able to end a user's sessions, for example on a password change (#23) or deactivation (#30).
+The dashboard is a same-origin SPA (ADR-0003). Sessions must end when they are no longer valid: a password change ends the user's other sessions (#23), and a deactivated or deleted user must lose access at once (#30).
 
 ## Decision
 

@@ -26,7 +26,7 @@ The public endpoints `GET/POST /api/{collection}/oai-pmh` and `GET /api/{collect
 **Negative**
 
 - Harvesters depend on Solr's availability and load. Rate limits and bounded paging protect it (#13).
-- Selective harvesting by date isn't supported. Every record's `datestamp` (and `earliestDatestamp`) is the constant `2024-01-01` (`OaiServer.kt`), so harvesters always harvest in full. This follows from the full refresh (ADR-0009): entries are replaced in batches, so there is no meaningful change date per record.
+- Selective harvesting by date isn't supported. Every record's `datestamp` (and `earliestDatestamp`) is the constant `2024-01-01` (`OaiServer.kt`), so harvesters always harvest in full. This follows from the full refresh (ADR-0009): entries are replaced in batches, so there is no meaningful change date per record. `from`/`until` are therefore to be evaluated against this constant datestamp. **Not yet implemented:** today they filter on the content field `date`. Tracked in #57.
 - Resumption tokens don't survive a restart.
 
 ## Alternatives considered

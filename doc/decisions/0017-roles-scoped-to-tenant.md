@@ -18,7 +18,7 @@ A user has exactly one role (`api/model/user/Role.kt`):
 
 - `ADMINISTRATOR`: everything, including configuration, mappings, Solr and users.
 - `MANAGER`: their own institution's master data and images, object collections, job templates (read-only, redacted) and their own participant's jobs, including uploads, scheduling and job logs.
-- `VIEWER`: the job dashboard (active and past jobs) and images, read-only.
+- `VIEWER`: the job dashboard (active and past jobs) and images, read-only. Viewers can't read job logs; the UI still offers them the log page (#59).
 
 (`api/routes/Routing.kt`)
 
