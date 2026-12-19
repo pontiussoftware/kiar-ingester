@@ -1,0 +1,49 @@
+name: Decision
+description: Propose an architecture, domain or process decision that is not tied to a single feature. Produces a decision record in doc/decisions/.
+labels: ["decision"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Decisions that belong to a feature are made in that feature's spec. Use this form for decisions
+        that stand on their own: a technology choice, a modelling principle, a change to how we work.
+        The outcome is an ADR (`doc/decisions/NNNN-<slug>.md`), not a branch.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options:
+        - architecture
+        - domain
+        - process
+    validations:
+      required: true
+  - type: textarea
+    id: decision
+    attributes:
+      label: Decision to make
+      description: The question, in one sentence.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Why it has to be decided now, the forces at play, what happens if nothing is decided.
+    validations:
+      required: true
+  - type: textarea
+    id: options
+    attributes:
+      label: Options considered
+      description: Each option with its main consequence, positive and negative.
+      placeholder: |
+        1. … — pro: … / con: …
+        2. … — pro: … / con: …
+    validations:
+      required: true
+  - type: textarea
+    id: recommendation
+    attributes:
+      label: Recommendation
+      description: Which option you propose and why. Leave empty if you genuinely have none.

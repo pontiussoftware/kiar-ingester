@@ -1,0 +1,11 @@
+name: Custom issue template
+description: General issue template for anything else.
+labels: ["triage"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: Please describe your issue or question.
+    validations:
+      required: true

@@ -1,0 +1,68 @@
+name: Feature
+description: Something new or changed in the system's behaviour. Gets a spec before it is built (see doc/process.md).
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This ticket records the **need**. The solution is worked out in a spec on the feature branch
+        (`doc/specs/<issue>-<slug>.md`) and reviewed there, so keep this to what is needed and why.
+        A well-filled ticket is most of the spec.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / motivation
+      description: What cannot be done today, or is done badly, and who is affected.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Desired outcome
+      description: What should be possible once this is done, from the user's or operator's point of view. Describe behaviour, not implementation.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: What is in and what is explicitly out. Out-of-scope items you name here cannot be smuggled into the spec later.
+      placeholder: |
+        In:
+        - …
+        Out:
+        - …
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Observable outcomes that would convince you it is done. One per line; they become the spec's acceptance criteria.
+      placeholder: |
+        - An administrator can …
+        - Importing a file with … reports …
+  - type: checkboxes
+    id: areas
+    attributes:
+      label: Affected areas
+      description: Best guess; the spec corrects it.
+      options:
+        - label: Backend / API
+        - label: Persistence / database schema
+        - label: Frontend
+        - label: Authentication / authorization
+        - label: Deployment / configuration / operations
+  - type: textarea
+    id: decisions
+    attributes:
+      label: Decisions this will need
+      description: Choices you already know must be made (modelling, standards, trade-offs). Each becomes a decision record in doc/decisions/.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Other ways to meet the need and why they are less attractive.
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Links, screenshots, related issues or decision records.
