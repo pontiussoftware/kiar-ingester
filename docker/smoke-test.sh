@@ -36,10 +36,13 @@ fail() { echo "  FAIL: $*"; FAILURES=$((FAILURES + 1)); }
 # The -v arguments that map one named volume per folder, for the test case named $1. 'nocopy' makes a named volume
 # behave like a host folder: without it, Docker copies the owner of the image's folder onto the volume whenever the
 # volume is mounted while still empty, which would undo prepare_volumes.
+# A folder named as $2 is mounted read-only.
 volume_args() {
-  local case="$1" folder
+  local case="$1" read_only="${2:-}" folder options
   for folder in "${FOLDERS[@]}"; do
-    printf -- '-v %s-%s-%s:%s:nocopy ' "${RUN_ID}" "${case}" "$(basename "${folder}")" "${folder}"
+    options="nocopy"
+    if [ "${folder}" = "${read_only}" ]; then options="ro,nocopy"; fi
+    printf -- '-v %s-%s-%s:%s:%s ' "${RUN_ID}" "${case}" "$(basename "${folder}")" "${folder}" "${options}"
   done
 }
 
@@ -52,6 +55,13 @@ prepare_volumes() {
   # shellcheck disable=SC2046
   docker run --rm --label "${LABEL}" --user 0:0 --entrypoint sh $(volume_args "${case}") "${IMAGE}" \
     -c "chown -R ${owner} ${FOLDERS[*]}"
+}
+
+# Hands the volume of test case $1 for folder $2 to owner $3 (UID:GID).
+chown_volume() {
+  local case="$1" folder="$2" owner="$3"
+  docker run --rm --label "${LABEL}" --user 0:0 --entrypoint sh \
+    -v "${RUN_ID}-${case}-$(basename "${folder}"):${folder}:nocopy" "${IMAGE}" -c "chown ${owner} ${folder}"
 }
 
 # Starts the container of test case $1 from image $2 with further docker run arguments; prints its ID.
@@ -132,8 +142,41 @@ test_legacy_data() {
   [ -z "${foreign}" ] && pass "ownership is unchanged (1000:1000)" || fail "files with another owner: ${foreign}"
 }
 
+# A5: each folder KIAR writes to, given to root while the container runs as 1234:1234. The container must stop at
+# once, name the folder and the user, and not start the JVM.
+test_unwritable_folder() {
+  local folder="$1" case output status
+  case="a5-$(basename "${folder}")"
+  echo "A5: ${folder} not writable for 1234:1234"
+  prepare_volumes "${case}" 1234:1234
+  chown_volume "${case}" "${folder}" 0:0
+  set +e
+  # shellcheck disable=SC2046
+  output="$(timeout 60 docker run --rm --label "${LABEL}" $(volume_args "${case}") --user 1234:1234 "${IMAGE}" 2>&1)"
+  status=$?
+  set -e
+  [ "${status}" -ne 0 ] && [ "${status}" -ne 124 ] && pass "the container exits with ${status}" || fail "the container exits with ${status}"
+  [[ "${output}" == *"cannot write to ${folder} (running as UID:GID 1234:1234)"* ]] && pass "the message names ${folder} and 1234:1234" || fail "unexpected output: ${output}"
+  [[ "${output}" != *"Starting KIAR Ingest"* ]] && pass "the JVM was not started" || fail "the JVM was started"
+}
+
+# An existing configuration may be mapped read-only: KIAR never writes to /config.
+test_read_only_config() {
+  echo "/config read-only with an existing config.json"
+  prepare_volumes ro 1234:1234
+  local c; c="$(start ro "${IMAGE}" --user 1234:1234)"
+  wait_ready "${c}" || true
+  docker rm -f "${c}" > /dev/null
+  # shellcheck disable=SC2046
+  c="$(docker run -d --label "${LABEL}" $(volume_args ro /config) --user 1234:1234 "${IMAGE}")"
+  if wait_ready "${c}"; then pass "starts with /config mounted read-only"; else fail "does not start with /config mounted read-only"; docker logs "${c}" | tail -20; fi
+  docker stop "${c}" > /dev/null
+}
+
 test_runtime_user
 test_default_user
+for folder in /config /data/db /data/ingest /data/logs; do test_unwritable_folder "${folder}"; done
+test_read_only_config
 if [ -n "${LEGACY_IMAGE}" ]; then test_legacy_data; else echo "A11: skipped (no legacy image given)"; fi
 
 if [ "${FAILURES}" -gt 0 ]; then

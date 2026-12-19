@@ -42,16 +42,16 @@ recorded the same day, before implementation started.
 
 ### 2. Start-up check that the folders are writable — covers R5, R7
 
-- [ ] `docker/entrypoint.sh`:
+- [x] `docker/entrypoint.sh`:
   - a `check_writable <folder>` function: `mkdir -p`, a probe file written and removed, and on failure the message
     from the spec's design outline (folder and `id -u`:`id -g`) followed by `exit 1`;
   - applied to the config folder (before `config.json` is generated), the database folder, the ingest folder and
     the log folder;
   - the existing `mkdir -p` calls fold into it. Nothing changes ownership or permissions.
-- [ ] Test: `docker/smoke-test.sh` extended with one case per folder (`/config`, `/data/db`, `/data/ingest`,
+- [x] Test: `docker/smoke-test.sh` extended with one case per folder (`/config`, `/data/db`, `/data/ingest`,
   `/data/logs`), each with a volume owned by root. The container exits non-zero, the log names the folder and
   `1234:1234`, and the JVM didn't start (no "Starting KIAR Ingest" line) (A5).
-- [ ] Verify: `docker/smoke-test.sh kiar-ingest:62`
+- [x] Verify: `docker/smoke-test.sh kiar-ingest:62`
 
 ### 3. Job start checks that deployment targets are writable — covers R6
 
@@ -151,3 +151,4 @@ recorded the same day, before implementation started.
 | Date | Step | Deviation | Spec updated? |
 |---|---|---|---|
 | 2026-12-19 | 1 | `smoke-test.sh` mounts its named volumes with `nocopy`. Without it, Docker copies the owner of the image's (empty) folder onto an empty volume at every mount, which undid the test's chown. This also affects operators who use named volumes with `--user`, so step 5 gained a bullet to document it. | No |
+| 2026-12-19 | 2 | `/config` is checked only when `config.json` has to be generated, not at every start. KIAR never writes to `/config`, and checking it always would reject a configuration mapped read-only, which works today. `smoke-test.sh` covers both cases. | Yes: R5 and A5 |
