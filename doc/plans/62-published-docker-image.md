@@ -55,21 +55,21 @@ recorded the same day, before implementation started.
 
 ### 3. Job start checks that deployment targets are writable — covers R6
 
-- [ ] `ImageDeployment.kt`: extract the per-deployment check (exists, and new: `Files.isWritable`) into a small
+- [x] `ImageDeployment.kt`: extract the per-deployment check (exists, and new: `Files.isWritable`) into a small
   internal function. It throws `IllegalArgumentException` with a message naming the deployment and its path. The
   check runs for test runs too, before `if (!context.test)`.
   `IngesterServer.scheduleJob` already turns an exception from `toFlow` into a SEVERE job log and `FAILED` before any
   document (`IngesterServer.kt:176-233`), so nothing else changes.
-- [ ] Test setup: `kiar-ingest/build.gradle.kts` gets `testImplementation` JUnit 5 (`junitVersion` already exists in
+- [x] Test setup: `kiar-ingest/build.gradle.kts` gets `testImplementation` JUnit 5 (`junitVersion` already exists in
   `gradle.properties`) and the platform launcher. The root build already sets `useJUnitPlatform()`.
-- [ ] Test: `ImageDeploymentTargetTest`:
+- [x] Test: `ImageDeploymentTargetTest`:
   - a missing folder is rejected;
   - a writable temporary folder is accepted;
   - a non-writable folder is rejected with the deployment's name and path in the message. This case uses POSIX
     permissions and is skipped with `assumeTrue` where the file system ignores them (Windows) (A7).
-- [ ] Test: `docker/smoke-test.sh` case: a job against a read-only media mount fails before the first document. This
-  needs a Solr and a job template, so it is a manual check recorded in the PR (A6).
-- [ ] Verify: `./gradlew :kiar-ingest:test --tests '*ImageDeploymentTargetTest*'`
+- [x] Test: `docker/smoke-test.sh` case: a job against a read-only media mount fails before the first document. This
+  needs a Solr and a job template, so it is a manual check recorded in the PR (A6). It is carried out with the end-to-end check in step 6.
+- [x] Verify: `./gradlew :kiar-ingest:test --tests '*ImageDeploymentTargetTest*'` (Windows: 3 passed, the POSIX case skipped; Linux as UID 1000 in `eclipse-temurin:21-jdk`: 4 passed)
 
 ### 4. Compose runs the published image, the build moves to an override — covers R8, R9
 
