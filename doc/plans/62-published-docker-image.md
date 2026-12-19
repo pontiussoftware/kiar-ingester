@@ -109,12 +109,22 @@ recorded the same day, before implementation started.
 
 ### 6. End-to-end acceptance with a job — covers R1, R6, R7, R9
 
-- [ ] With the compose setup from step 4 under `KIAR_UID=1234`, against a test Solr:
+- [x] With the compose setup from step 4 under `KIAR_UID=1234`, against a test Solr:
   - run a job with two image deployments pointing at two mapped media folders;
   - check that both receive images owned by 1234:1234 (A2, A9);
   - check that a read-only source mount is read and unchanged (A9);
   - check that the job against a read-only deployment target fails first (A6).
-- [ ] Record the results in the PR.
+- [x] Record the results in the PR. Run on 2026-12-19 with `solr:9` (core `objects`) and the local build
+  `ghcr.io/pontiussoftware/kiar-ingester:62-test`, started with `docker run --user 1234:1234` on named volumes
+  (`nocopy`) prepared as in `doc/DOCKER.md`, instead of compose:
+  - A2, A9: a JSON job with two objects reached INGESTED (2 processed, 0 skipped, 0 errors). The deployments `web`
+    (`/data/media/web`) and `archive` (`/data/media/archive`) each received both images, owned by 1234:1234. Nothing
+    on the writable volumes belonged to another owner. Solr held both documents with paths for both targets.
+  - A9: the source images on the read-only mount `/mnt/kimmedia` were read and left unchanged (owner and times from
+    before the job).
+  - A6: after a third deployment to `/data/media/readonly` (mounted `:ro`) was added, the next job was FAILED with
+    0 documents processed and the log entry `Directory /data/media/readonly of image deployment 'readonly' is not
+    writable`. Solr still held the 2 documents.
 
 ## Requirement coverage
 
@@ -153,3 +163,4 @@ recorded the same day, before implementation started.
 |---|---|---|---|
 | 2026-12-19 | 1 | `smoke-test.sh` mounts its named volumes with `nocopy`. Without it, Docker copies the owner of the image's (empty) folder onto an empty volume at every mount, which undid the test's chown. This also affects operators who use named volumes with `--user`, so step 5 gained a bullet to document it. | No |
 | 2026-12-19 | 2 | `/config` is checked only when `config.json` has to be generated, not at every start. KIAR never writes to `/config`, and checking it always would reject a configuration mapped read-only, which works today. `smoke-test.sh` covers both cases. | Yes: R5 and A5 |
+| 2026-12-19 | 6 | The end-to-end run used `docker run --user 1234:1234` with named volumes instead of compose with `KIAR_UID=1234`. On Docker Desktop, host folders don't keep Linux owners, so ownership could only be checked on volumes. Compose itself was checked in step 4. The run also showed a doubled period in the job log, so the messages of `checkDeploymentTarget` no longer end with one. | No |

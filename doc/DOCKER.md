@@ -89,7 +89,7 @@ Fix the ownership of that host folder (`chown`), or start the container as its o
 
 **Image deployment targets** are only known from the configuration in the dashboard, so they are checked when a job
 starts. A job whose target folder is missing or not writable fails before its first document, with a job log entry
-such as `Directory /data/media/web of image deployment 'preview' is not writable.`
+such as `Directory /data/media/web of image deployment 'preview' is not writable`
 
 **Named volumes** behave differently from host folders. While a named volume is empty, Docker gives it the owner of the
 image's folder (`1000:1000`) each time it is mounted. With another `--user`, map host folders (recommended), or mount

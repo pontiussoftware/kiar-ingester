@@ -43,8 +43,8 @@ private val logger: KLogger = KotlinLogging.logger {}
  */
 internal fun checkDeploymentTarget(deployment: ImageDeployment): Path {
     val deployTo = Paths.get(deployment.path)
-    require(Files.isDirectory(deployTo)) { "Directory $deployTo of image deployment '${deployment.name}' does not exist." }
-    require(Files.isWritable(deployTo)) { "Directory $deployTo of image deployment '${deployment.name}' is not writable." }
+    require(Files.isDirectory(deployTo)) { "Directory $deployTo of image deployment '${deployment.name}' does not exist" }
+    require(Files.isWritable(deployTo)) { "Directory $deployTo of image deployment '${deployment.name}' is not writable" }
     return deployTo
 }
 
