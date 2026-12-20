@@ -2,13 +2,14 @@
     "openapi": "3.1.1",
     "info": {
         "title": "KIAR Dashboard API",
-        "version": "1.0.1",
+        "version": "0.0.0",
         "description": "API for the KIAR Dashboard.",
         "contact": {
             "name": "API Support",
             "url": "https://support.kimnet.ch",
             "email": "support@kimnet.ch"
-        }
+        },
+        "x-commit": "unknown"
     },
     "paths": {
         "/api/session/login": {
@@ -4497,6 +4498,47 @@
                 }
             }
         },
+        "/api/version": {
+            "get": {
+                "operationId": "getVersion",
+                "tags": [
+                    "Info"
+                ],
+                "summary": "Returns the product version of the running server, the commit it was built from and the commit time. Public.",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BuildInfo"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorStatus"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Server Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorStatus"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/{collection}/oai-pmh": {
             "post": {
                 "operationId": "postOaiPmh",
@@ -5795,6 +5837,26 @@
                     "page",
                     "pageSize",
                     "results"
+                ]
+            },
+            "BuildInfo": {
+                "type": "object",
+                "title": "BuildInfo",
+                "properties": {
+                    "version": {
+                        "type": "string"
+                    },
+                    "commit": {
+                        "type": "string"
+                    },
+                    "committedAt": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "version",
+                    "commit",
+                    "committedAt"
                 ]
             }
         },

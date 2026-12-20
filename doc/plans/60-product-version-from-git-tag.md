@@ -78,13 +78,19 @@ implementation (#134) is reused where KIAR's structure allows.
 
 ### 4. Placeholders in the committed contract, client regenerated — covers R9
 
-- [ ] `build.gradle.kts`, `generateOAS`: after the download, replace `info.version` with `0.0.0` and `x-commit`
+- [x] `build.gradle.kts`, `generateOAS`: after the download, replace `info.version` with `0.0.0` and `x-commit`
   with `unknown` (parse and rewrite the JSON, keeping the formatting the server produces, so the file doesn't
   churn).
-- [ ] With the server of step 3 running: `./gradlew generateOAS`, then `./gradlew openApiGenerate` as a separate
+- [x] With the server of step 3 running: `./gradlew generateOAS`, then `./gradlew openApiGenerate` as a separate
   run. `doc/oas.json` and `kiar-ui/openapi/` are regenerated, never edited.
-- [ ] Verify (A7): restart the server built with `-PkiarVersion=1.2.3`, run `generateOAS` again, and
+- [x] Verify (A7): restart the server built with `-PkiarVersion=1.2.3`, run `generateOAS` again, and
   `git diff --exit-code doc/oas.json` shows no change.
+- [x] Result: the replacement is textual (the first `"version"` after `"info"`, and exactly one `x-commit`), so the
+  server's formatting stays. The `doc/oas.json` diff holds only the placeholders, `/api/version` and the
+  `BuildInfo` schema. A server built with `-PkiarVersion=1.2.3 -PkiarCommit=0123…` gave a byte-identical file
+  (A7). The client diff is the new `InfoService` and `BuildInfo` model, their registration, and the
+  generator's own version strings in `kiar-ui/openapi/README.md` and `package.json`
+  (`0.0.0-SNAPSHOT.<timestamp>`, from `snapshot = true`).
 
 ### 5. Version passed to the dashboard — covers R10
 

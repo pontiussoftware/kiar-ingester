@@ -132,10 +132,25 @@ openApiGenerate {
 }
 
 /**
- * Task to generate OAS. Requires running tool
+ * Task to generate OAS. Requires running tool.
+ *
+ * The served document carries the server's version and commit (ADR-0020). They are replaced by the placeholders
+ * `0.0.0` and `unknown` before the file is kept, so that doc/oas.json changes only when the API contract does. The
+ * replacement is textual, so the formatting the server produced stays as it is.
  */
 tasks.register<Download>("generateOAS") {
     val f = project.file(oasFile)
     src(fullOAS)
     dest(f)
+    doLast {
+        val text = f.readText(Charsets.UTF_8)
+        val info = text.indexOf("\"info\"")
+        check(info >= 0) { "No info block in $f." }
+        val version = Regex("\"version\"\\s*:\\s*\"[^\"]*\"").find(text, info)
+            ?: throw GradleException("No info.version in $f.")
+        val withVersion = text.replaceRange(version.range, "\"version\": \"0.0.0\"")
+        val commit = Regex("\"x-commit\"\\s*:\\s*\"[^\"]*\"")
+        check(commit.findAll(withVersion).count() == 1) { "Expected exactly one x-commit in $f." }
+        f.writeText(withVersion.replace(commit, "\"x-commit\": \"unknown\""), Charsets.UTF_8)
+    }
 }
