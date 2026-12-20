@@ -175,3 +175,4 @@ Removed from the template: the *Tables changed* line, because this change touche
 
 | Date | Step | Deviation | Spec updated? |
 |---|---|---|---|
+| 2026-12-20 | 4 | Added on review: `openApiGenerate` runs with `snapshot` = `false`, so the generated client's `package.json` and `README.md` say `0.0.0` instead of `0.0.0-SNAPSHOT.<timestamp>`, and regenerating an unchanged contract no longer changes the client. | No (build detail) |

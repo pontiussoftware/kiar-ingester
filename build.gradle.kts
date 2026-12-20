@@ -126,7 +126,7 @@ openApiGenerate {
     configOptions.set(mapOf(
         "npmName" to "@kiar-openapi/api",
         "ngVersion" to "21.2.23",
-        "snapshot" to "true",
+        "snapshot" to "false",
         "enumPropertyNaming" to "original"
     ))
 }
