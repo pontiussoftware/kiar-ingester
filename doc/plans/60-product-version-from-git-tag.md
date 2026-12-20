@@ -1,0 +1,157 @@
+# Plan: One product version, derived from the git tag and reported by every component
+
+| | |
+|---|---|
+| **Issue** | #60 |
+| **Spec** | `doc/specs/60-product-version-from-git-tag.md` |
+| **Status** | In progress |
+| **Author / date** | Ralph Gasser, 2026-12-20 |
+
+## Approach
+
+The work starts in the root Gradle build, because every other step consumes the derived values. Deriving them
+from git on Windows, on Linux, without `.git` and with overrides is the main risk, so `printVersion` is checked
+against all four cases first. Next comes the backend: the build-information resource, its unit test and the
+version endpoint. The contract changes once, so `doc/oas.json` and the generated client are regenerated a
+single time, after the placeholder step of `generateOAS` exists. The dashboard follows, built on the generated
+client. Docker and the documentation come last, once the values they pass and describe exist. Custodian's
+implementation (#134) is reused where KIAR's structure allows.
+
+## Steps
+
+### 1. Version derived in the root build — covers R1, R2, R3, R4, R5
+
+- [ ] `build.gradle.kts`:
+  - a `git(…)` helper through `providers.exec` that returns `null` on any failure;
+  - `kiarVersion` from `-PkiarVersion`, else `git describe --tags --match "v[0-9]*" --dirty --always --abbrev=8`
+    mapped as in R2/R3 (`v` removed; a bare commit becomes `0.0.0-g<commit>`), else `0.0.0-unknown`;
+  - `kiarCommit` (`git rev-parse HEAD`, else `unknown`) and `kiarCommittedAt` (`git log -1 --format=%cI` as UTC
+    instant, else the epoch), each with its `-P` override;
+  - `version = kiarVersion` for all projects, replacing `"1.6.0"` and its stale comment; commit and commit time
+    as extra properties;
+  - a `printVersion` task in group `help`.
+- [ ] Verify (A2, A3, A4):
+  - `./gradlew -q printVersion` prints `1.4.1-<n>-g<commit>`, and with an uncommitted change `…-dirty`;
+  - on a scratch tag `v9.8.7` on a clean commit it prints `9.8.7` (tag deleted afterwards);
+  - `-PkiarVersion=9.9.9` prints `9.9.9`;
+  - a copy of the sources without `.git` (scratchpad) prints `0.0.0-unknown`.
+
+### 2. Build information in the backend — covers R4, R6, R13
+
+- [ ] `kiar-ingest/build.gradle.kts`:
+  - a `generateBuildInfo` task that writes `kiar-build.properties` (`version`, `commit`, `committedAt`) into
+    `build/generated/resources/buildinfo`, with the three values as task inputs;
+  - that folder added to the main source set's resources, so that class files, tests and the distribution read
+    the same file;
+  - `jar` manifest with `Implementation-Title` and `Implementation-Version`.
+- [ ] `BuildInfo` object (read once from the resource; fallback values only if the resource is missing).
+- [ ] `utilities/Geocoding.kt`: `User-Agent` built from `BuildInfo.version`.
+- [ ] Test: `BuildInfoTest` compares `BuildInfo` with the values Gradle passes to the test task as system
+  properties, and checks that none of them is a fallback value when the build runs in a git checkout (A6).
+- [ ] Verify: `./gradlew :kiar-ingest:test --tests '*BuildInfoTest'`; `unzip -p` of the jar shows the manifest.
+
+### 3. Version endpoint and OpenAPI info — covers R7, R8
+
+- [ ] `api/model/…`: a serializable `BuildInfo` response DTO (`version`, `commit`, `committedAt`).
+- [ ] New handler with a `…Doc` (tag `Info` or similar) for `GET /api/version`, registered in
+  `configureApiRoutes` inside the `publication` block's rate-limit wrapping (or its own `rateLimit` block with
+  the same condition), outside `authorized(…)`. Comment marks it as public.
+- [ ] `Application.kt`: `info.version` from `BuildInfo`, and `x-commit` in the info block. If `OpenApiInfo`
+  can't carry an extension, add it in `serializeOpenApiDoc`.
+- [ ] `doc/architecture.md` §8.5: the version route joins the routes without a session.
+- [ ] Verify: start the server (`installDist`, then `java -cp lib/*`), `curl /api/version` without a cookie
+  answers 200 with the values of step 1 (A5); `/swagger-docs` shows `info.version` and `x-commit` (part of A7).
+
+### 4. Placeholders in the committed contract, client regenerated — covers R9
+
+- [ ] `build.gradle.kts`, `generateOAS`: after the download, replace `info.version` with `0.0.0` and `x-commit`
+  with `unknown` (parse and rewrite the JSON, keeping the formatting the server produces, so the file doesn't
+  churn).
+- [ ] With the server of step 3 running: `./gradlew generateOAS`, then `./gradlew openApiGenerate` as a separate
+  run. `doc/oas.json` and `kiar-ui/openapi/` are regenerated, never edited.
+- [ ] Verify (A7): restart the server built with `-PkiarVersion=1.2.3`, run `generateOAS` again, and
+  `git diff --exit-code doc/oas.json` shows no change.
+
+### 5. Version passed to the dashboard — covers R10
+
+- [ ] `kiar-ui/build.gradle.kts`, `buildFrontend`: run the Angular CLI through node with
+  `--define KIAR_VERSION='<version>'` and the version as task input (as Custodian does, so that quoting is the
+  same on Windows and Linux). The arguments otherwise stay as today.
+- [ ] `src/environments/build-version.ts`: reads the define, falls back to the development marker `dev` (a
+  `declare const` plus `typeof` guard).
+- [ ] `kiar-ui/package.json`: `"version": "0.0.0"`.
+- [ ] Verify: `./gradlew :kiar-ui:buildFrontend`, then the define value appears in the built bundle; `ng build`
+  without Gradle still succeeds with `dev`.
+
+### 6. Footer, about dialog and reload warning — covers R11, R12
+
+- [ ] A root service (`services/version.service.ts`) loads `/api/version` through the generated client into a
+  signal, at start and on `visibilitychange` to visible. A pure function decides whether to warn (versions
+  differ and the frontend isn't `dev`).
+- [ ] `app.component`: footer shows `KIAR <version>` as a button that opens an about dialog with the frontend
+  version, server version, commit and commit time. The warning is a `MatSnackBar` without timeout and with a
+  reload action, opened once per difference.
+- [ ] `en.json` and `de.json`: new keys for the footer, dialog and warning.
+- [ ] Test: a spec for the warn decision and the service (equal, different, `dev`) if `npm test` runs in this
+  environment; otherwise recorded as a deviation and covered by the manual check.
+- [ ] Verify (A8, A12): `npm run i18n:check`; run the server, open the dashboard, restart the server with
+  `-PkiarVersion` changed, return to the tab: the warning appears and reload clears it; under `ng serve` no
+  warning.
+
+### 7. Docker build arguments and labels — covers R14
+
+- [ ] `Dockerfile`: `ARG KIAR_VERSION`, `KIAR_COMMIT`, `KIAR_COMMITTED_AT` in the build stage, passed to Gradle
+  as `-P…` only when non-empty; in the runtime stage `ARG KIAR_VERSION`/`KIAR_COMMIT` and `LABEL
+  org.opencontainers.image.version` and `.revision` (fallback values when empty).
+- [ ] `docker-compose.build.yml`: `build.args` from the environment.
+- [ ] Verify (A10): build with the three arguments from `printVersion` and `git`, then `/api/version` and
+  `docker inspect` labels; build without them reports `0.0.0-unknown`.
+
+### 8. Documentation and clean-up — covers R15
+
+- [ ] `doc/DOCKER.md`: building locally passes the version arguments (commands for bash and PowerShell).
+- [ ] `doc/architecture.md`: a short §8 subsection *Versioning* (or in §8.9) on the scheme, `printVersion`,
+  placeholders in `doc/oas.json`; §9 mentions ADR-0020.
+- [ ] `git grep` for `1.6.0`, `1.0.1`, `Kiar/1.0.0` and a `version` in `package.json` other than `0.0.0` finds
+  no product version (A11).
+- [ ] Verify: the definition of done below.
+
+## Requirement coverage
+
+| Requirement | Steps |
+|---|---|
+| R1 | 1 |
+| R2 | 1 |
+| R3 | 1 |
+| R4 | 1, 2 |
+| R5 | 1 |
+| R6 | 2 |
+| R7 | 3 |
+| R8 | 3 |
+| R9 | 4 |
+| R10 | 5 |
+| R11 | 6 |
+| R12 | 6 |
+| R13 | 2 |
+| R14 | 7 |
+| R15 | 8 |
+
+## Definition of done
+
+- [ ] All steps above ticked, all acceptance criteria of the spec confirmed (A1 on a scratch tag, removed
+  afterwards)
+- [ ] Backend builds with JDK 21: `./gradlew :kiar-ingest:build` (runs `:kiar-ingest:test`)
+- [ ] Frontend: `npm run build` and `npm test` pass in `kiar-ui/`; `kiar-ui/dist` deleted afterwards
+- [ ] Routes or DTOs changed → server running on port 7070, then `./gradlew generateOAS` and `./gradlew openApiGenerate` as two separate runs; `doc/oas.json` and `kiar-ui/openapi/` fully regenerated, never edited by hand
+- [ ] UI text changed → keys in both `kiar-ui/src/assets/i18n/en.json` and `de.json`; `npm run i18n:check` passes
+- [ ] Invariants listed in the spec have a test that fails if they are broken (`BuildInfoTest`; the public route is checked by the step 3 request without a session, since the backend has no route test harness)
+- [ ] Documentation this change invalidates (agent guidelines, architecture record, review policy) is updated in this PR
+- [ ] Spec status set to *Implemented*; ADR-0020 set to *Accepted*; this plan set to *Done*
+- [ ] PR body follows `.github/PULL_REQUEST_TEMPLATE.md`
+
+Removed from the template: the *Tables changed* line, because this change touches no table.
+
+## Deviations
+
+| Date | Step | Deviation | Spec updated? |
+|---|---|---|---|

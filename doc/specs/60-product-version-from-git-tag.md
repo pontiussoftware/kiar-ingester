@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Issue** | #60 |
-| **Status** | Draft |
+| **Status** | Reviewed |
 | **Branch** | `feature/60-product-version-from-git-tag` |
 | **Plan** | `doc/plans/60-product-version-from-git-tag.md` |
 | **Decisions** | [ADR-0020](../decisions/0020-product-version-derived-from-the-git-tag.md) |
@@ -183,4 +183,4 @@ None. Answered on 2026-12-20:
 
 | Date | Reviewer | Outcome |
 |---|---|---|
-| | | |
+| 2026-12-20 | Ralph Gasser | Reviewed (D1–D5, Q1 and Q2 settled in dialog, see §6–§7) |
