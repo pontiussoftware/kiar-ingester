@@ -6,7 +6,7 @@
 | **Status** | Draft |
 | **Branch** | `feature/60-product-version-from-git-tag` |
 | **Plan** | `doc/plans/60-product-version-from-git-tag.md` |
-| **Decisions** | ADR-0020 (proposed, see §6) |
+| **Decisions** | [ADR-0020](../decisions/0020-product-version-derived-from-the-git-tag.md) |
 | **Author / date** | Ralph Gasser, 2026-12-20 |
 
 ## 1. Context
@@ -154,32 +154,30 @@ arguments for the OCI labels (R14). `docker-compose.build.yml` passes them from 
 
 ## 6. Decisions needed
 
-- [ ] **D1 — The product version comes from the git tag** (Custodian ADR-0027, without its merge-back step,
-      since KIAR has no `dev` branch). Non-tag builds use the `git describe` form. Accepted consequence: in SemVer
-      ordering `1.4.1-113-g…` sorts before `1.4.1`; nothing orders KIAR builds automatically.
-      → ADR-0020, recommended.
-- [ ] **D2 — The version endpoint is anonymous.** Recommended, so that the dashboard can check its version on
-      the login page and operators can check a deployment with `curl`. It discloses version and commit; the
-      repository is public. Alternative: require a session, and show the version only after login. → ADR-0020.
-- [ ] **D3 — How the Docker build gets the version.** Recommended: build arguments passed to Gradle as `-P`
-      overrides, with the fallback when they are missing. Alternative: send `.git` into the build context, which
-      makes every commit invalidate the Docker layer cache and adds the whole history to the context.
-      → ADR-0020.
-- [ ] **D4 — Placeholders in the committed `doc/oas.json`** (`info.version` = `0.0.0`, `x-commit` = `unknown`),
-      written by `generateOAS`. Recommended; the real values appear only at runtime and in the release asset
-      (#61). → ADR-0020.
-- [ ] **D5 — Commit time, not build time,** so builds stay reproducible. Recommended. → ADR-0020.
+All settled with Ralph Gasser on 2026-12-20 and recorded in
+[ADR-0020](../decisions/0020-product-version-derived-from-the-git-tag.md).
 
-D1–D5 are parts of one decision and are recorded together in ADR-0020 once settled.
+- [x] **D1 — The product version comes from the git tag** (Custodian ADR-0027, without its merge-back step,
+      since KIAR has no `dev` branch). Non-tag builds use the `git describe` form. Accepted consequence: in SemVer
+      ordering `1.4.1-113-g…` sorts before `1.4.1`; nothing orders KIAR builds automatically. → R1–R5, ADR-0020
+- [x] **D2 — The version endpoint is anonymous,** so that the dashboard can check its version on the login page
+      and operators can check a deployment with `curl`. It discloses version and commit; the repository is
+      public. → R7, ADR-0020
+- [x] **D3 — The Docker build gets the version as build arguments,** passed to Gradle as `-P` overrides, with the
+      fallback when they are missing. `.git` stays out of the build context. → R14, ADR-0020
+- [x] **D4 — Placeholders in the committed `doc/oas.json`** (`info.version` = `0.0.0`, `x-commit` = `unknown`),
+      written by `generateOAS`. The real values appear only at runtime and in the release asset (#61).
+      → R8, R9, ADR-0020
+- [x] **D5 — Commit time, not build time,** so builds stay reproducible. → R4, ADR-0020
 
 ## 7. Open questions
 
-- **Q1** — What is the first tag cut with this scheme: `v1.5.0`, or `v1.6.0` to match what the build has
-  claimed so far? Nothing in this change depends on it, but untagged builds report `1.4.1-…` until the next tag
-  exists, which looks older than the `1.6.0` reported today.
-- **Q2** — Is the footer plus an about dialog opened from it the right place for the version, or should the
-  about entry sit in the user menu, as in Custodian? (The user menu is shown only after login, and R11 asks for
-  the view to be reachable without one.)
+None. Answered on 2026-12-20:
+
+- **Q1** — The first tag cut with this scheme is `v1.6.0`, matching what the build has reported so far. Nothing
+  in this change depends on it; until the tag exists, untagged builds report `1.4.1-…`.
+- **Q2** — The version is shown in the footer, which opens the about dialog, so that it is reachable without
+  logging in (R11).
 
 ## 8. Review log
 
