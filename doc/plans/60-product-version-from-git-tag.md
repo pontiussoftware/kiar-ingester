@@ -59,15 +59,22 @@ implementation (#134) is reused where KIAR's structure allows.
 
 ### 3. Version endpoint and OpenAPI info — covers R7, R8
 
-- [ ] `api/model/…`: a serializable `BuildInfo` response DTO (`version`, `commit`, `committedAt`).
-- [ ] New handler with a `…Doc` (tag `Info` or similar) for `GET /api/version`, registered in
+- [x] `api/model/…`: a serializable `BuildInfo` response DTO (`version`, `commit`, `committedAt`).
+- [x] New handler with a `…Doc` (tag `Info` or similar) for `GET /api/version`, registered in
   `configureApiRoutes` inside the `publication` block's rate-limit wrapping (or its own `rateLimit` block with
   the same condition), outside `authorized(…)`. Comment marks it as public.
-- [ ] `Application.kt`: `info.version` from `BuildInfo`, and `x-commit` in the info block. If `OpenApiInfo`
+- [x] `Application.kt`: `info.version` from `BuildInfo`, and `x-commit` in the info block. If `OpenApiInfo`
   can't carry an extension, add it in `serializeOpenApiDoc`.
-- [ ] `doc/architecture.md` §8.5: the version route joins the routes without a session.
-- [ ] Verify: start the server (`installDist`, then `java -cp lib/*`), `curl /api/version` without a cookie
+- [x] `doc/architecture.md` §8.5: the version route joins the routes without a session.
+- [x] Verify: start the server (`installDist`, then `java -cp lib/*`), `curl /api/version` without a cookie
   answers 200 with the values of step 1 (A5); `/swagger-docs` shows `info.version` and `x-commit` (part of A7).
+- [x] Result: `GET /api/version` without a cookie answered 200 with
+  `{"version":"1.4.1-118-gc499dea6-dirty","commit":"c499dea6…","committedAt":"2026-12-20T07:50:49Z"}`, and
+  `/api/users` still answered 401. `/swagger-docs` carries the same version in `info.version`, the commit in
+  `info.x-commit` (through `OpenApiInfo.extensions`, so `serializeOpenApiDoc` is unchanged), and the route under
+  the tag `Info` with the `BuildInfo` schema. The route is registered in the `publication` block, so it shares
+  the public rate limit. A9 (Nominatim `User-Agent`) is confirmed from the code and `BuildInfoTest`, not with a
+  live request, to avoid sending test traffic to the public Nominatim service.
 
 ### 4. Placeholders in the committed contract, client regenerated — covers R9
 

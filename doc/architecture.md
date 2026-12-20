@@ -211,7 +211,7 @@ per-document model is [ADR-0013](decisions/0013-job-outcome-semantics.md), track
 |---|---|---|
 | Authentication | Username/password with BCrypt. A dummy hash equalises timing for unknown users. Failed logins are throttled per user and per address (HTTP 429). | `api/routes/session/Session.kt`, `utilities/LoginThrottle.kt` |
 | Sessions | Opaque `SESSIONID` cookie (HttpOnly, SameSite=Lax, `Secure` configurable). Server-side Caffeine store with a 30 min idle timeout; sessions are lost on restart. | `Application.kt`, `utilities/CaffeineSessionStorage.kt` |
-| Authorization (role) | Every API route except login and the public OAI/SRU endpoints is wrapped in `authorized(roles…)`: 401 without a session, 403 for a wrong role. | `api/routes/RoleAuthorization.kt`, `api/routes/Routing.kt` |
+| Authorization (role) | Every API route except login, the public OAI/SRU endpoints and `GET /api/version` (ADR-0020) is wrapped in `authorized(roles…)`: 401 without a session, 403 for a wrong role. The public routes share the per-client rate limit. | `api/routes/RoleAuthorization.kt`, `api/routes/Routing.kt` |
 | Authorization (tenant) | Non-administrators may only act on their own institution or participant (`requireInstitution`, `requireParticipant`). | `utilities/extensions/AccessControl.kt`, used in the institution, collection, job and template routes |
 | Error disclosure | Unhandled exceptions are logged with a reference ID. The client sees only a generic 500 with that reference. | `Application.kt` (StatusPages) |
 | Query injection | OAI `set` and SRU queries are parsed and escaped before they reach Solr, and set fields are whitelisted. | `servers/oai/OaiServer.kt#setToFilterQuery`, `servers/sru/SruServer.kt#toSolrQuery` |

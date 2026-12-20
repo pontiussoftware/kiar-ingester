@@ -265,9 +265,10 @@ fun Application.kiar(config: Config) {
         )
         val info = OpenApiInfo(
             title = "KIAR Dashboard API",
-            version = "1.0.1",
+            version = BuildInfo.CURRENT.version,
             description = "API for the KIAR Dashboard.",
-            contact = OpenApiInfo.Contact(name = "API Support", url = "https://support.kimnet.ch", email = "support@kimnet.ch")
+            contact = OpenApiInfo.Contact(name = "API Support", url = "https://support.kimnet.ch", email = "support@kimnet.ch"),
+            extensions = mapOf("x-commit" to GenericElement(BuildInfo.CURRENT.commit))
         )
         val document = this@kiar.async(start = CoroutineStart.LAZY) {
             source.read(this@kiar, OpenApiDoc(info = info))
