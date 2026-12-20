@@ -21,7 +21,7 @@ implementation (#134) is reused where KIAR's structure allows.
 
 ### 1. Version derived in the root build — covers R1, R2, R3, R4, R5
 
-- [ ] `build.gradle.kts`:
+- [x] `build.gradle.kts`:
   - a `git(…)` helper through `providers.exec` that returns `null` on any failure;
   - `kiarVersion` from `-PkiarVersion`, else `git describe --tags --match "v[0-9]*" --dirty --always --abbrev=8`
     mapped as in R2/R3 (`v` removed; a bare commit becomes `0.0.0-g<commit>`), else `0.0.0-unknown`;
@@ -30,11 +30,14 @@ implementation (#134) is reused where KIAR's structure allows.
   - `version = kiarVersion` for all projects, replacing `"1.6.0"` and its stale comment; commit and commit time
     as extra properties;
   - a `printVersion` task in group `help`.
-- [ ] Verify (A2, A3, A4):
+- [x] Verify (A2, A3, A4):
   - `./gradlew -q printVersion` prints `1.4.1-<n>-g<commit>`, and with an uncommitted change `…-dirty`;
   - on a scratch tag `v9.8.7` on a clean commit it prints `9.8.7` (tag deleted afterwards);
   - `-PkiarVersion=9.9.9` prints `9.9.9`;
   - a copy of the sources without `.git` (scratchpad) prints `0.0.0-unknown`.
+- [x] Result: `1.4.1-116-gd3e08a94-dirty` with the change, `1.4.1-117-g116d866d` on a clean scratch commit, `9.8.7`
+  with the scratch tag, `9.9.9` with the override (a blank override is ignored), `0.0.0-unknown` without `.git`.
+  The module sees the commit and the commit time as UTC instant.
 
 ### 2. Build information in the backend — covers R4, R6, R13
 
