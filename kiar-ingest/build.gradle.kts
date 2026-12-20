@@ -15,6 +15,7 @@ val slf4jVersion = project.property("slf4jVersion") as String
 val jettyVersion = project.property("jettyVersion") as String
 val solrjVersion = project.property("solrjVersion") as String
 val sqliteVersion = project.property("sqliteVersion") as String
+val junitVersion = project.property("junitVersion") as String
 
 
 configurations {
@@ -103,5 +104,10 @@ dependencies {
     implementation("org.jetbrains.exposed:exposed-jdbc:${exposedVersion}")
     implementation("org.jetbrains.exposed:exposed-java-time:${exposedVersion}")
     implementation("org.jetbrains.exposed:exposed-json:${exposedVersion}")
+
+    /** JUnit 5. */
+    testImplementation(platform("org.junit:junit-bom:$junitVersion"))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 

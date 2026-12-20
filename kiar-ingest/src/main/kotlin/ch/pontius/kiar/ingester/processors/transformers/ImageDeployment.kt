@@ -23,12 +23,30 @@ import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onEach
 import org.apache.solr.common.SolrInputDocument
 import java.nio.file.Files
+import java.nio.file.Path
 import java.nio.file.Paths
 import java.nio.file.StandardCopyOption
 import java.util.*
 
 /** The [KLogger] instance for [ImageDeployment]. */
 private val logger: KLogger = KotlinLogging.logger {}
+
+/**
+ * Checks that the target folder of an image deployment exists and that this process can write to it.
+ *
+ * Called when a job starts, so that a missing, read-only or foreign-owned target fails the job before its first
+ * document instead of image by image during the job (doc/specs/62-published-docker-image.md, R6).
+ *
+ * @param deployment The image deployment configuration to check.
+ * @return The deployment's target folder.
+ * @throws IllegalArgumentException If the folder does not exist or is not writable.
+ */
+internal fun checkDeploymentTarget(deployment: ImageDeployment): Path {
+    val deployTo = Paths.get(deployment.path)
+    require(Files.isDirectory(deployTo)) { "Directory $deployTo of image deployment '${deployment.name}' does not exist" }
+    require(Files.isWritable(deployTo)) { "Directory $deployTo of image deployment '${deployment.name}' is not writable" }
+    return deployTo
+}
 
 /**
  * A [Transformer] to operates on [SolrInputDocument]s, extracts raw image files, obtains a smaller preview and stores it.
@@ -53,10 +71,7 @@ class ImageDeployment(override val input: Source<SolrInputDocument>): Transforme
         /* The temporary directory to deploy images to. */
         val writers = mutableMapOf<ImageDeployment, ImageWriter>()
         for (deployment in deployments) {
-            val deployTo = Paths.get(deployment.path)
-            if (!Files.exists(deployTo)) {
-                throw IllegalArgumentException("Directory $deployTo does not exist!")
-            }
+            val deployTo = checkDeploymentTarget(deployment)
 
             /* Create the necessary directories (a test run writes nothing, so it must not touch the deployment folders). */
             if (!context.test) {

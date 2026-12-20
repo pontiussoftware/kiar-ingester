@@ -1,76 +1,159 @@
 # Running KIAR Ingest with Docker
 
-The image contains the Kotlin backend and the Angular dashboard in one process. Everything the
-application reads or writes lives below `/config` and `/data` inside the container, so the host folders
-the tools should work with are simply mapped onto those paths.
+The image `ghcr.io/pontiussoftware/kiar-ingester` contains the Kotlin backend and the Angular dashboard in one process.
+Everything the application writes lives below `/config` and `/data` inside the container. You map host folders onto
+those paths, and the container works with them as the user you start it with.
 
 ## Quick start
 
 ```bash
-cp .env.example .env          # adjust host folders, port and UID/GID
-docker compose up -d --build
+cp .env.example .env          # set KIAR_VERSION, KIAR_UID/KIAR_GID and the host folders
+docker compose up -d
 ```
 
-The dashboard is then available at `http://localhost:7070` (or the port set in `KIAR_PORT`).
+The dashboard is then available at `http://localhost:7070`, or at the port set in `KIAR_PORT`.
 
-On the first start the container generates `config.json` in the mapped config folder from the
-`KIAR_*` environment variables. Afterwards that file is the single source of truth; edit it and restart
-the container to change settings. A ready-made example is in `configurations/docker-config.json`.
+On the first start the container generates `config.json` in the mapped config folder from the `KIAR_*` environment
+variables. After that, the file is the single source of truth: edit it and restart the container to change settings. A
+ready-made example is in `configurations/docker-config.json`.
 
-## Folder mappings
+## Versions
 
-| Container path  | Purpose                                                                                   | `.env` variable    |
-|-----------------|-------------------------------------------------------------------------------------------|--------------------|
-| `/config`       | `config.json`                                                                             | `KIAR_CONFIG_DIR`  |
-| `/data/db`      | SQLite database (`kiar.db`)                                                               | `KIAR_DB_DIR`      |
-| `/data/ingest`  | Uploaded KIAR files and watched job template sources, one sub-folder per participant     | `KIAR_INGEST_DIR`  |
-| `/data/logs`    | Application log (`kiar.log`, rolled at 100 MB)                                            | `KIAR_LOG_DIR`     |
-| `/data/media`   | Default target for image deployments                                                     | `KIAR_MEDIA_DIR`   |
-
-Two things are configured at runtime in the dashboard and must therefore refer to **container paths**:
-
-- **Image deployments** (Apache Solr configuration, "Image Deployments" section): use `/data/media`
-  or any other folder you mapped in.
-- **Image sources**: the image value parser resolves paths found in the metadata (optionally rewritten
-  by the mapping's search/replace parameters). Map the host share under the same path the mapping
-  produces, read-only, e.g. `- /mnt/kimmedia:/mnt/kimmedia:ro` in `docker-compose.yml`.
-
-## Permissions
-
-The application runs as the unprivileged user `kiar`. Its UID/GID default to 1000 and can be set at
-build time so they match the owner of the mapped host folders:
+Every release `vX.Y.Z` publishes the image with the tags `X.Y.Z`, `X.Y`, `X` and `latest`. Pin an exact version in
+production by setting `KIAR_VERSION` in `.env`:
 
 ```bash
-KIAR_UID=$(id -u) KIAR_GID=$(id -g) docker compose up -d --build
+KIAR_VERSION=1.6.0
 ```
+
+`latest` always moves to the newest release.
+
+## Folders
+
+| Container path | Purpose | Access | `.env` variable |
+|---|---|---|---|
+| `/config` | `config.json`. KIAR only reads it; it is written once, when it is missing. | read/write on the first start, read-only after that if you like | `KIAR_CONFIG_DIR` |
+| `/data/db` | SQLite database (`kiar.db` and its journal) | read/write | `KIAR_DB_DIR` |
+| `/data/ingest` | Uploaded KIAR files and watched job template sources, one sub-folder per participant | read/write | `KIAR_INGEST_DIR` |
+| `/data/logs` | Application log (`kiar.log`, rolled at 100 MB) | read/write | `KIAR_LOG_DIR` |
+| `/data/media` | Default target for image deployments | read/write | `KIAR_MEDIA_DIR` |
+| `/data/media/<name>` | Further image deployment targets, one per mapping | read/write | e.g. `KIAR_MEDIA_WEB_DIR` |
+| any path, e.g. `/mnt/kimmedia` | Source images referenced by the metadata | read-only (`:ro`) | e.g. `KIAR_SOURCE_DIR` |
+
+The dashboard stores some settings that refer to **container paths**, not host paths:
+
+- **Image deployments** (Apache Solr configuration, section "Image Deployments"): the target folder of each deployment.
+  Use `/data/media` for a single target. For several targets, for example one per web server, map one host folder per
+  target to `/data/media/<name>` and enter that path in the deployment. In that case, remove the `/data/media` mapping
+  itself, so that Docker does not create the mount points inside a host folder. Any other container path works too,
+  but the convention keeps the deployments easy to read.
+- **Image sources**: the image value parser resolves the paths found in the metadata, optionally rewritten by the
+  mapping's search/replace parameters. Map the host share read-only under exactly the path the mapping produces, for
+  example `- /mnt/kimmedia:/mnt/kimmedia:ro`.
+
+`docker-compose.yml` and `.env.example` contain commented examples for both.
+
+## User and permissions
+
+The container runs as the user you give it. It doesn't change the ownership or permissions of a mapped folder. Every
+file it creates belongs to that user. Choose the UID/GID of the user that owns the host folders, typically the account
+the web server or the operator uses, and set it in `.env`:
+
+```bash
+KIAR_UID=$(id -u kiar)        # or any numeric UID/GID; the user needs no account inside the image
+KIAR_GID=$(id -g kiar)
+```
+
+With `docker run`, pass it as `--user UID:GID`. Without it, the image runs as `1000:1000`. It never runs as root.
+
+Prepare the host folders once, before the first start:
+
+```bash
+sudo mkdir -p /srv/kiar/{config,db,ingest,logs,media}
+sudo chown -R 1234:1234 /srv/kiar
+```
+
+Folders that already belong to the chosen user need no change. Installations created with earlier images belong to
+`1000:1000` and keep working with the defaults.
+
+**Start-up check.** Before the server starts, the container checks that it can write to the database, ingest and log
+folders, and to the config folder when it has to create `config.json`. If one is not writable, the container stops at
+once with exit code 1:
+
+```
+KIAR cannot write to /data/db (running as UID:GID 1234:1234).
+Make the host folder mapped to /data/db writable for this user, or start the container with --user set to its owner.
+```
+
+Fix the ownership of that host folder (`chown`), or start the container as its owner.
+
+**Image deployment targets** are only known from the configuration in the dashboard, so they are checked when a job
+starts. A job whose target folder is missing or not writable fails before its first document, with a job log entry
+such as `Directory /data/media/web of image deployment 'preview' is not writable`
+
+**Named volumes** behave differently from host folders. While a named volume is empty, Docker gives it the owner of the
+image's folder (`1000:1000`) each time it is mounted. With another `--user`, map host folders (recommended), or mount
+the volume with `nocopy` and give it the right owner once, e.g.
+`docker run --rm --user 0:0 --entrypoint chown -v kiar-db:/data/db:nocopy ghcr.io/pontiussoftware/kiar-ingester:1.6.0 1234:1234 /data/db`.
+
+## Running without compose
+
+```bash
+docker run -d --name kiar-ingest -p 7070:7070 --user 1234:1234 \
+  -v /srv/kiar/config:/config -v /srv/kiar/db:/data/db -v /srv/kiar/ingest:/data/ingest \
+  -v /srv/kiar/logs:/data/logs -v /srv/kiar/media:/data/media \
+  -v /mnt/kimmedia:/mnt/kimmedia:ro \
+  ghcr.io/pontiussoftware/kiar-ingester:1.6.0
+```
+
+## Upgrading
+
+1. Back up the database folder (`/data/db` on the host), with the container stopped or using `sqlite3 kiar.db ".backup …"`.
+2. Set `KIAR_VERSION` in `.env` to the new version.
+3. Run `docker compose pull && docker compose up -d`.
+
+Missing tables are created at start-up. Changes to existing tables need a manual migration, which the release notes
+describe.
 
 ## Memory
 
-`JAVA_OPTS` is passed straight to the JVM. The default `-XX:MaxRAMPercentage=75.0` sizes the heap
-relative to the container's memory limit (set one via `deploy.resources.limits.memory`). Use explicit
-values such as `-Xms512m -Xmx4g` if you prefer fixed sizes.
+`JAVA_OPTS` is passed straight to the JVM. The default `-XX:MaxRAMPercentage=75.0` sizes the heap relative to the
+container's memory limit, which you can set with `deploy.resources.limits.memory`. Use explicit values such as
+`-Xms512m -Xmx4g` if you prefer fixed sizes.
 
 ## Health check
 
-The image declares a `HEALTHCHECK` that requests the dashboard index page every 30 seconds.
-`docker ps` shows the container as `healthy` once the server accepts connections.
+The image declares a `HEALTHCHECK` that requests the dashboard index page every 30 seconds. `docker ps` shows the
+container as `healthy` once the server accepts connections.
 
-## Building the image manually
+## Building the image locally
 
 ```bash
-docker build -t kiar-ingest:1.5.0 .
-docker run -d --name kiar-ingest -p 7070:7070 \
-  -v /srv/kiar/config:/config -v /srv/kiar/db:/data/db -v /srv/kiar/ingest:/data/ingest \
-  -v /srv/kiar/logs:/data/logs -v /srv/kiar/media:/data/media \
-  kiar-ingest:1.5.0
+docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 ```
 
-The build stage uses the Gradle wrapper and downloads its own Node.js, so only Docker is required on
-the build machine. Gradle's cache is kept in a BuildKit cache mount, which makes rebuilds after source
-changes considerably faster.
+This builds the image from the source tree under the published name and `KIAR_VERSION`. A later `docker compose up -d`
+then runs that build until an image of that version is pulled. Without compose:
+
+```bash
+docker build -t kiar-ingest:dev .
+```
+
+The build stage uses the Gradle wrapper and downloads its own Node.js, so only Docker is required on the build machine.
+Gradle's cache is kept in a BuildKit cache mount, which makes rebuilds after source changes considerably faster. Don't
+run two builds at the same time: they share that cache and fail on its lock.
+
+## Smoke test
+
+`docker/smoke-test.sh` checks an image against the behaviour described above. It uses throwaway named volumes and
+needs only Docker and bash:
+
+```bash
+docker/smoke-test.sh kiar-ingest:dev                    # runtime user, default user, start-up checks
+docker/smoke-test.sh kiar-ingest:dev <older image>      # also: data created by the older image keeps working
+```
 
 ## First administrator
 
-A fresh database contains no users. Create the first administrator directly in the SQLite database
-in the mapped `db` folder (the password is stored as a BCrypt hash), then log in and manage further
-users through the dashboard.
+A fresh database contains no users. Create the first administrator directly in the SQLite database in the mapped `db`
+folder (the password is stored as a BCrypt hash), then log in and manage further users through the dashboard.

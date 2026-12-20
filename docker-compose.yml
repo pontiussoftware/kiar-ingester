@@ -1,20 +1,21 @@
-# KIAR Ingest -- Docker Compose deployment.
+# KIAR Ingest -- Docker Compose deployment of the published image.
 #
-# Copy .env.example to .env and point the KIAR_*_DIR variables at the host folders the tools should
-# work with. Every path the application touches is below /config or /data inside the container, so
-# whatever you map there is what the ingest, the image deployments and the logs end up using.
+# Copy .env.example to .env, set KIAR_VERSION, the runtime user (KIAR_UID/KIAR_GID, the owner of the host folders)
+# and point the KIAR_*_DIR variables at the host folders KIAR should work with. Every path the application writes to
+# is below /config or /data inside the container, so whatever you map there is what the ingest, the image
+# deployments and the logs end up using. See doc/DOCKER.md.
 #
-#   docker compose up -d --build
+#   docker compose up -d
+#
+# To build the image from source instead of pulling it:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 #
 services:
   kiar:
-    build:
-      context: .
-      args:
-        # Match the owner of the mapped host folders so the container can write to them.
-        KIAR_UID: ${KIAR_UID:-1000}
-        KIAR_GID: ${KIAR_GID:-1000}
-    image: kiar-ingest:${KIAR_VERSION:-latest}
+    image: ghcr.io/pontiussoftware/kiar-ingester:${KIAR_VERSION:-latest}
+    # The container runs as the owner of the mapped host folders, so that everything it creates belongs to them.
+    user: "${KIAR_UID:-1000}:${KIAR_GID:-1000}"
     container_name: kiar-ingest
     restart: unless-stopped
     ports:
@@ -31,7 +32,8 @@ services:
       # the login throttle then counts per client instead of treating all clients as the proxy.
       KIAR_TRUST_FORWARDED_HEADERS: ${KIAR_TRUST_FORWARDED_HEADERS:-false}
     volumes:
-      # Configuration (config.json). Generated on first start if the folder is empty.
+      # Configuration (config.json). Generated on first start if the folder is empty; once it exists, the folder may
+      # be mapped read-only (append :ro).
       - ${KIAR_CONFIG_DIR:-./data/config}:/config
       # SQLite database.
       - ${KIAR_DB_DIR:-./data/db}:/data/db
@@ -41,9 +43,13 @@ services:
       - ${KIAR_LOG_DIR:-./data/logs}:/data/logs
       # Target folder for image deployments. Configure the deployment path in the UI as /data/media.
       - ${KIAR_MEDIA_DIR:-./data/media}:/data/media
-      # Source images referenced by the ingested metadata are read from wherever the mapping points to.
-      # Map those host folders read-only under the same path the image parser expects, for example:
-      # - /mnt/kimmedia:/mnt/kimmedia:ro
+      # Several deployment targets, e.g. one per web server: replace the line above by one mapping per target below
+      # /data/media and configure each deployment in the UI with its container path (/data/media/web, ...).
+      # - ${KIAR_MEDIA_WEB_DIR}:/data/media/web
+      # - ${KIAR_MEDIA_ARCHIVE_DIR}:/data/media/archive
+      # Source images referenced by the ingested metadata, read-only. Map each host folder under the path the
+      # image parser produces (after the mapping's search/replace), so that the paths in the metadata resolve:
+      # - ${KIAR_SOURCE_DIR}:/mnt/kimmedia:ro
     # Uncomment to cap the container's memory; the JVM heap follows via MaxRAMPercentage.
     # deploy:
     #   resources:

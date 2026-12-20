@@ -86,7 +86,7 @@ Inferred from the code and its comments; to be confirmed by the project lead.
 | Browser (dashboard) | SPA served from the classpath (`html/browser`) plus a JSON API under `/api`, with a session cookie | `Application.kt`, `api/routes/Routing.kt`, `kiar-ui/` |
 | Apache Solr | SolrJ over HTTP: schema requests, add, delete-by-query, commit, rollback, query. Credentials are per configuration. | `solr/SolrClientProvider.kt`, `ingester/processors/sinks/`, `database/config/SolrConfigs.kt` |
 | File system: ingest folder | `<ingestPath>/<participant>/<jobId>.job` (uploads) and `<ingestPath>/<participant>/<template>.<suffix>` (watched files) | `api/routes/job/Harvest.kt`, `ingester/IngesterServer.kt` |
-| File system: image deployments | `<deployment.path>/<participant>/<deployment.name>/<uuid>_NNN.jpg`, plus `institutions/` and `collections/` sub-folders | `ingester/processors/transformers/ImageDeployment.kt`, `api/routes/institution/Institution.kt`, `api/routes/collection/Collection.kt` |
+| File system: image deployments | `<deployment.path>/<participant>/<deployment.name>/<uuid>_NNN.jpg`, plus `institutions/` and `collections/` sub-folders. The folder must exist and be writable when a job starts. | `ingester/processors/transformers/ImageDeployment.kt`, `api/routes/institution/Institution.kt`, `api/routes/collection/Collection.kt` |
 | Image sources | Local files, HTTP(S) URLs, museumPlus web service | `ingester/parsing/values/images/` |
 | Nominatim (OpenStreetMap) | Geocodes institution addresses when they are saved | `utilities/Geocoding.kt` |
 | Harvesters, portals | Public `GET/POST /api/{collection}/oai-pmh` and `GET /api/{collection}/sru` | `api/routes/publication/` |
@@ -244,6 +244,11 @@ German by schema; API, logs and code are English.
 
 `config.json` (path as the first argument, default `./config.json`) is the single source of runtime
 settings. In Docker it is generated from `KIAR_*` variables on first start (`docker/entrypoint.sh`).
+The container runs as the user it is started with (`--user`, [ADR-0019](decisions/0019-container-user-set-at-runtime.md)).
+Before the server starts, the entrypoint checks that the database, ingest and log folders, and the config folder when
+`config.json` has to be generated, are writable for that user. It stops with a message naming the folder otherwise.
+Image deployment targets are checked when a job starts (`checkDeploymentTarget` in
+`ingester/processors/transformers/ImageDeployment.kt`).
 Log4j2 writes to `logPath` (`kiar-ingest/src/main/resources/log4j2.xml`).
 
 ## 9. Architecture decisions
@@ -251,8 +256,8 @@ Log4j2 writes to `logPath` (`kiar-ingest/src/main/resources/log4j2.xml`).
 Decisions are recorded in [decisions/](decisions/README.md), which is the index. The choices in §4 link
 to their records. Further records cover the technology choices (Ktor: ADR-0004; SQLite and Exposed: ADR-0005),
 schema validation (ADR-0010; see §8.3), outcome reporting (ADR-0013; see §8.4), object identity (ADR-0014),
-rights (ADR-0015), sessions and authorization (ADR-0016 and ADR-0017; see §8.5) and the handling of
-security fixes (ADR-0018).
+rights (ADR-0015), sessions and authorization (ADR-0016 and ADR-0017; see §8.5), the handling of
+security fixes (ADR-0018) and the container user (ADR-0019; see §8.9).
 
 ## 10. Quality requirements
 

@@ -37,30 +37,34 @@ RUN --mount=type=cache,target=/root/.gradle \
 # ---------------------------------------------------------------------------------------------------
 FROM eclipse-temurin:21-jre AS runtime
 
-# UID/GID of the user running the application. Match them to the owner of the mapped host folders,
-# e.g. `docker build --build-arg KIAR_UID=$(id -u) --build-arg KIAR_GID=$(id -g) .`
-ARG KIAR_UID=1000
-ARG KIAR_GID=1000
-
-# curl is only used by the HEALTHCHECK below. The Ubuntu base image ships a stock "ubuntu" user with
-# UID/GID 1000; it is removed so that the requested IDs are free for the "kiar" user.
+# The application runs as whatever user the container is started with (`docker run --user UID:GID`, or `user:` in
+# compose), so that files written to the mapped host folders belong to their owner (ADR-0019). Nothing in the image
+# depends on a named user or a home directory. Without --user it runs as the default user kiar (1000:1000).
+#
+# curl is only used by the HEALTHCHECK below. The Ubuntu base image ships a stock "ubuntu" user with UID/GID 1000;
+# it is removed so that 1000 belongs to "kiar".
 RUN apt-get update \
  && apt-get install -y --no-install-recommends curl \
  && rm -rf /var/lib/apt/lists/* \
  && (id ubuntu > /dev/null 2>&1 && userdel --remove ubuntu || true) \
  && (getent group ubuntu > /dev/null && groupdel ubuntu || true) \
- && groupadd --gid ${KIAR_GID} kiar \
- && useradd --uid ${KIAR_UID} --gid kiar --create-home --shell /usr/sbin/nologin kiar \
+ && groupadd --gid 1000 kiar \
+ && useradd --uid 1000 --gid kiar --no-create-home --home-dir /tmp --shell /usr/sbin/nologin kiar \
  && mkdir -p /config /data/db /data/ingest /data/logs /data/media \
- && chown -R kiar:kiar /config /data
+ && chown -R 1000:1000 /config /data
 
 COPY --from=build /src/kiar-ingest/build/install/kiar-ingest /opt/kiar
 COPY docker/entrypoint.sh /opt/kiar/entrypoint.sh
-RUN sed -i 's/\r$//' /opt/kiar/entrypoint.sh && chmod +x /opt/kiar/entrypoint.sh
+# Readable and executable for any UID the container may be started with.
+RUN sed -i 's/\r$//' /opt/kiar/entrypoint.sh \
+ && chmod -R a+rX /opt/kiar \
+ && chmod a+rx /opt/kiar/entrypoint.sh
 
 # Runtime configuration. KIAR_CONFIG is read if it exists; otherwise the entrypoint generates it from
 # the KIAR_* variables below.
-ENV KIAR_CONFIG=/config/config.json \
+# HOME points at the world-writable /tmp: a UID without an /etc/passwd entry would otherwise get the unwritable /.
+ENV HOME=/tmp \
+    KIAR_CONFIG=/config/config.json \
     KIAR_DB_PATH=/data/db/kiar.db \
     KIAR_INGEST_PATH=/data/ingest \
     KIAR_LOG_PATH=/data/logs \
@@ -71,7 +75,8 @@ ENV KIAR_CONFIG=/config/config.json \
     KIAR_TRUST_FORWARDED_HEADERS=false \
     JAVA_OPTS="-XX:MaxRAMPercentage=75.0"
 
-USER kiar
+# Numeric, so that orchestrators can verify that the container does not run as root.
+USER 1000:1000
 WORKDIR /opt/kiar
 
 # /config          configuration file (config.json)

@@ -6,4 +6,4 @@ was realised, deviations included. The process is described in [../process.md](.
 
 | Issue | Plan | Status |
 |---|---|---|
-| | | |
+| [#62](https://github.com/pontiussoftware/kiar-ingester/issues/62) | [Published Docker image that runs as the owner of the mapped host folders](62-published-docker-image.md) | Done |
