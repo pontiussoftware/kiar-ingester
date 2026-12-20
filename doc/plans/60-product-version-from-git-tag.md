@@ -94,14 +94,18 @@ implementation (#134) is reused where KIAR's structure allows.
 
 ### 5. Version passed to the dashboard — covers R10
 
-- [ ] `kiar-ui/build.gradle.kts`, `buildFrontend`: run the Angular CLI through node with
+- [x] `kiar-ui/build.gradle.kts`, `buildFrontend`: run the Angular CLI through node with
   `--define KIAR_VERSION='<version>'` and the version as task input (as Custodian does, so that quoting is the
   same on Windows and Linux). The arguments otherwise stay as today.
-- [ ] `src/environments/build-version.ts`: reads the define, falls back to the development marker `dev` (a
+- [x] `src/environments/build-version.ts`: reads the define, falls back to the development marker `dev` (a
   `declare const` plus `typeof` guard).
-- [ ] `kiar-ui/package.json`: `"version": "0.0.0"`.
-- [ ] Verify: `./gradlew :kiar-ui:buildFrontend`, then the define value appears in the built bundle; `ng build`
+- [x] `kiar-ui/package.json`: `"version": "0.0.0"`.
+- [x] Verify: `./gradlew :kiar-ui:buildFrontend`, then the define value appears in the built bundle; `ng build`
   without Gradle still succeeds with `dev`.
+- [x] Result: `./gradlew :kiar-ui:buildFrontend` and a plain `npm run build` both succeed. `package.json` and the
+  root entries of `package-lock.json` say `0.0.0`. The version does not show up in the bundle yet, because nothing
+  imports `build-version.ts` until step 6 and the bundler drops it; checking the value in the bundle moves to
+  step 6.
 
 ### 6. Footer, about dialog and reload warning — covers R11, R12
 
