@@ -41,17 +41,21 @@ implementation (#134) is reused where KIAR's structure allows.
 
 ### 2. Build information in the backend — covers R4, R6, R13
 
-- [ ] `kiar-ingest/build.gradle.kts`:
+- [x] `kiar-ingest/build.gradle.kts`:
   - a `generateBuildInfo` task that writes `kiar-build.properties` (`version`, `commit`, `committedAt`) into
     `build/generated/resources/buildinfo`, with the three values as task inputs;
   - that folder added to the main source set's resources, so that class files, tests and the distribution read
     the same file;
   - `jar` manifest with `Implementation-Title` and `Implementation-Version`.
-- [ ] `BuildInfo` object (read once from the resource; fallback values only if the resource is missing).
-- [ ] `utilities/Geocoding.kt`: `User-Agent` built from `BuildInfo.version`.
-- [ ] Test: `BuildInfoTest` compares `BuildInfo` with the values Gradle passes to the test task as system
+- [x] `BuildInfo` object (read once from the resource; fallback values only if the resource is missing).
+- [x] `utilities/Geocoding.kt`: `User-Agent` built from `BuildInfo.version`.
+- [x] Test: `BuildInfoTest` compares `BuildInfo` with the values Gradle passes to the test task as system
   properties, and checks that none of them is a fallback value when the build runs in a git checkout (A6).
-- [ ] Verify: `./gradlew :kiar-ingest:test --tests '*BuildInfoTest'`; `unzip -p` of the jar shows the manifest.
+- [x] Verify: `./gradlew :kiar-ingest:test --tests '*BuildInfoTest'`; `unzip -p` of the jar shows the manifest.
+- [x] Result: `BuildInfoTest` 2 tests, 0 failures. The jar is named after the version and its manifest says
+  `Implementation-Title: kiar-ingest`, `Implementation-Version: 1.4.1-117-g035a639c-dirty`;
+  `kiar-build.properties` in the jar carries the same values as the build. Nothing refers to the jar by name.
+  The Nominatim `User-Agent` takes `BuildInfo.CURRENT.version`; A9 is confirmed in the running server (step 3).
 
 ### 3. Version endpoint and OpenAPI info — covers R7, R8
 
