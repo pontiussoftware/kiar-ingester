@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Issue** | #61 |
-| **Status** | Reviewed |
+| **Status** | Implemented (A2, A3, A5 pending the first release) |
 | **Branch** | `feature/61-release-workflow` |
 | **Plan** | `doc/plans/61-release-workflow.md` |
 | **Decisions** | [ADR-0021](../decisions/0021-releases-cut-by-version-tag.md) |
@@ -99,7 +99,7 @@ with `gh release upload --clobber` (R8, R9, R11). `.github/release.yml` maps `en
 *Fixes*, `documentation` → *Documentation*, everything else → *Other changes*.
 
 **Pull-request dry run (R13, D4).** A `pull_request` trigger limited to `paths: [.github/workflows/release.yml,
-Dockerfile, docker/**]` runs the same job with a computed version and skips every publishing step. This is how
+.github/scripts/**, Dockerfile, docker/**]` runs the same job with a computed version and skips every publishing step. This is how
 the workflow is exercised before it reaches `main`.
 
 **Visibility (R6, D3).** A container package published by a workflow is linked to the repository through the

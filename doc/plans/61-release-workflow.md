@@ -4,7 +4,7 @@
 |---|---|
 | **Issue** | #61 |
 | **Spec** | `doc/specs/61-release-workflow.md` |
-| **Status** | In progress |
+| **Status** | In progress (step 5 after the merge) |
 | **Author / date** | Ralph Gasser, 2026-12-21 |
 
 ## Approach
@@ -42,7 +42,7 @@ then go into a small follow-up pull request that ticks the step and drops the no
 
 ### 2. Workflow gates and pull-request dry run — covers R1, R2, R3, R4, R10, R12, R13
 
-- [ ] `.github/workflows/release.yml`:
+- [x] `.github/workflows/release.yml`:
   - triggers: `push.tags: ['v[0-9]+.[0-9]+.[0-9]+']`, `workflow_dispatch` with input `tag`, and `pull_request`
     on `paths: [.github/workflows/release.yml, .github/scripts/**, Dockerfile, docker/**]`;
   - `permissions: contents: write, packages: write`; `concurrency` per tag, not cancelling;
@@ -53,11 +53,19 @@ then go into a small follow-up pull request that ticks the step and drops the no
     `-PkiarCommittedAt`;
   - `docker/build-push-action` with `load: true`, `push: false`, the three build arguments and a GitHub Actions
     build cache, then `docker/smoke-test.sh <image>`.
-- [ ] Action versions checked against their current major releases before pinning.
-- [ ] Test: the pull request's run passes (A1). A throwaway commit with a failing backend test makes the run fail
-  before the image build; a throwaway commit that breaks the entrypoint makes the smoke test fail. Both reverted.
-- [ ] Verify: `gh run list --workflow release.yml`, `gh run view <id> --log-failed`; no package and no release
+- [x] Action versions checked against their current major releases before pinning (2026-12-21): `checkout@v7`,
+  `setup-java@v6`, `gradle/actions/setup-gradle@v6`, `setup-buildx-action@v4`, `build-push-action@v7`,
+  `metadata-action@v6`, `login-action@v4`.
+- [x] Test: the pull request's run passes (A1). ~~A throwaway commit with a failing backend test makes the run fail
+  before the image build; a throwaway commit that breaks the entrypoint makes the smoke test fail. Both reverted.~~
+  Dropped, see *Deviations*.
+- [x] Verify: `gh run list --workflow release.yml`, `gh run view <id> --log-failed`; no package and no release
   exist (`gh api /orgs/pontiussoftware/packages/container/kiar-ingester` answers 404, `gh release list` is empty).
+- [x] Result: the first dry run on #71 (run 50786345001) stopped at the new lint step: shellcheck found an unused
+  loop variable and nine `A && pass || fail` checks in `docker/smoke-test.sh`, rewritten as `if … then … else`.
+  The second (run 50786486794, 6½ minutes) passed as version `1.4.1-125-g845e2a33` (the pull request's merge
+  commit): `:kiar-ingest:test`, the frontend, `distZip` and `distTar` ran, the image built, all 20 smoke-test
+  checks passed. Afterwards the package API answered 404 and there was no release.
 
 ### 3. Publishing — covers R5, R6, R7, R8, R9, R10, R11
 
@@ -72,22 +80,30 @@ then go into a small follow-up pull request that ticks the step and drops the no
   - The previous tag is the next lower release by version (`sort -V`), so a patch of an older line gets notes
     since that line's last release. Checked locally against this repository's tags plus `v1.6.0`: `v1.6.0` →
     `v1.4.1`, `v1.4.1` → `v1.4.0`, `v1.2.0` (the oldest) → no start tag.
-- [ ] Test: in the pull request's run every publishing step shows as skipped. Collecting and stamping the assets
+- [x] Test: in the pull request's run every publishing step shows as skipped. Collecting and stamping the assets
   publishes nothing, so it runs in the dry run too (`jq` isn't installed locally).
-- [ ] Verify: `gh run view` of the dry run, including the `jq '.info'` output of the stamped `oas.json`.
+- [x] Verify: `gh run view` of the dry run, including the `jq '.info'` output of the stamped `oas.json`.
+- [x] Result: in run 50786486794 the five publishing steps (image tags, metadata, GHCR login, image push, release)
+  were skipped. The stamped `oas.json` had `"version": "1.4.1-125-g845e2a33"` and the full commit as `x-commit`;
+  `kiar-ingest-bin.zip` (82 MB) and `.tar` (89 MB) were collected.
 
 ### 4. Documentation — covers R6, R14
 
-- [ ] `doc/RELEASING.md`: preconditions (on `main`, merged, green), `git tag vX.Y.Z && git push origin vX.Y.Z`,
+- [x] `doc/RELEASING.md`: preconditions (on `main`, merged, green), `git tag vX.Y.Z && git push origin vX.Y.Z`,
   what the workflow checks and publishes, the moving-tag rule, repeating a release (re-run or manual run), what
   to do when a run fails half-way, and the one-time package visibility setting.
-- [ ] `doc/DOCKER.md`: *Versions* links `doc/RELEASING.md`; *Upgrading* says that migrations are described in the
+- [x] `doc/DOCKER.md`: *Versions* links `doc/RELEASING.md`; *Upgrading* says that migrations are described in the
   pull requests linked from the release notes.
-- [ ] `doc/process.md`: a short *Release* paragraph linking `doc/RELEASING.md`, and the rule that a pull request
+- [x] `doc/process.md`: a short *Release* paragraph linking `doc/RELEASING.md`, and the rule that a pull request
   carries its issue's type label (`enhancement`, `bug` or `documentation`), which groups the release notes.
-- [ ] `doc/RELEASING.md`: before tagging, list the pull requests merged since the last release without a type label.
-- [ ] `doc/architecture.md` §8.10 mentions the release workflow; §9 mentions ADR-0021.
-- [ ] Verify (A8): links resolve; A6 by reading `release.yml`.
+- [x] `doc/RELEASING.md`: before tagging, list the pull requests merged since the last release without a type label.
+- [x] `doc/architecture.md` §8.10 mentions the release workflow; §9 mentions ADR-0021.
+- [x] Verify (A8): links resolve; A6 by reading `release.yml`.
+- [x] Result: `doc/RELEASING.md` is linked from `doc/DOCKER.md` (*Versions*), `doc/process.md` (*6. Release*) and
+  `doc/architecture.md` (§8.10); the relative links resolve. Its pre-tag command, run against `v1.4.1`, lists only
+  #4 of the 27 pull requests merged since. `release.yml` declares only `contents: write` and `packages: write`,
+  uses no secret but `GITHUB_TOKEN`, and pins every action to a major version (A6). `doc/process.md` also says to
+  push a new branch with `-u` under its own name (the cause of the second deviation).
 
 ### 5. First release after the merge — covers R1, R5, R6, R7, R8, R9, R11
 
@@ -120,11 +136,11 @@ then go into a small follow-up pull request that ticks the step and drops the no
 ## Definition of done
 
 - [ ] All steps above ticked, all acceptance criteria of the spec confirmed (A2, A3 and A5 after the merge, step 5)
-- [ ] Backend builds with JDK 21: `./gradlew :kiar-ingest:build` (here: in the workflow's dry run)
-- [ ] Invariants listed in the spec have a test that fails if they are broken (no agent attribution: checked by reading the workflow and the release text)
-- [ ] Documentation this change invalidates (agent guidelines, architecture record, review policy) is updated in this PR
-- [ ] Spec status set to *Implemented*; ADR-0021 set to *Accepted*; this plan set to *Done*
-- [ ] PR body follows `.github/PULL_REQUEST_TEMPLATE.md`
+- [x] Backend builds with JDK 21: `./gradlew :kiar-ingest:build` (here: in the workflow's dry run)
+- [x] Invariants listed in the spec have a test that fails if they are broken (no agent attribution: checked by reading the workflow and the release text)
+- [x] Documentation this change invalidates (agent guidelines, architecture record, review policy) is updated in this PR
+- [ ] Spec status set to *Implemented*; ADR-0021 set to *Accepted*; this plan set to *Done* (spec *Implemented (A2, A3, A5 pending the first release)* and ADR-0021 *Accepted* in this PR; *Done* with step 5)
+- [x] PR body follows `.github/PULL_REQUEST_TEMPLATE.md`
 
 Removed from the template, because this change touches none of them: the frontend build and tests, regenerating
 `doc/oas.json` and the client (no route or DTO changes), table changes, and UI text.
@@ -135,3 +151,4 @@ Removed from the template, because this change touches none of them: the fronten
 |---|---|---|---|
 | 2026-12-21 | 1 | Release notes are grouped by pull-request labels only, and most merged pull requests had none. Agreed: copy the closing issue's type label onto the 21 unlabelled pull requests since `v1.4.1`, add the labelling rule to `doc/process.md` and a pre-tag check to `doc/RELEASING.md` (step 4). | Yes (R14) |
 | 2026-12-21 | 2 | The branch tracked `main`, so plain pushes went to `main` and GitHub counted #69 and then #70 as merged. `main` thereby received step 1, the step 2 workflow and its timeout before any dry run; nothing was published. The branch now tracks itself. The first dry run comes with step 3's publishing steps in a new draft pull request, and checks the gates and the skipping together. | No |
+| 2026-12-21 | 2 | #71 was merged right after its green dry run. The throwaway commits for a failing test and a broken entrypoint were dropped (agreed): the failing-test commit, pushed after the merge, was reverted and never reached `main`. That the build and the smoke test stop the run follows from the step order and `set -e`; the shellcheck failure of the first run showed a failing gate stopping it before the build. Step 4 and the statuses continue in a further pull request, and #61 was reopened. | No |

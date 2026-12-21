@@ -27,4 +27,4 @@ for why.
 | [0018](0018-public-security-issues.md) | File security fixes as public issues with minimal detail | process | Accepted |
 | [0019](0019-container-user-set-at-runtime.md) | The container runs as a user set at runtime with --user | architecture | Accepted |
 | [0020](0020-product-version-derived-from-the-git-tag.md) | The product version is derived from the git tag, and every component of a build reports it | process | Accepted |
-| [0021](0021-releases-cut-by-version-tag.md) | Releases are cut by pushing a version tag, and a workflow builds, checks and publishes them | process | Proposed |
+| [0021](0021-releases-cut-by-version-tag.md) | Releases are cut by pushing a version tag, and a workflow builds, checks and publishes them | process | Accepted |
