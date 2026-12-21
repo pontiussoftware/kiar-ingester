@@ -39,6 +39,8 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    # A hanging build or smoke test must not hold the per-tag queue for the default six hours.
+    timeout-minutes: 60
 
     steps:
       # The tag comes from the pushed ref or from the manual input; a pull request has none. Untrusted input is only
