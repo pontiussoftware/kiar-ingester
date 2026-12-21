@@ -4,7 +4,7 @@
 |---|---|
 | **Issue** | #60 |
 | **Spec** | `doc/specs/60-product-version-from-git-tag.md` |
-| **Status** | In progress |
+| **Status** | Done |
 | **Author / date** | Ralph Gasser, 2026-12-20 |
 
 ## Approach
@@ -182,16 +182,21 @@ implementation (#134) is reused where KIAR's structure allows.
 
 ## Definition of done
 
-- [ ] All steps above ticked, all acceptance criteria of the spec confirmed (A1 on a scratch tag, removed
-  afterwards)
-- [ ] Backend builds with JDK 21: `./gradlew :kiar-ingest:build` (runs `:kiar-ingest:test`)
-- [ ] Frontend: `npm run build` and `npm test` pass in `kiar-ui/`; `kiar-ui/dist` deleted afterwards
-- [ ] Routes or DTOs changed → server running on port 7070, then `./gradlew generateOAS` and `./gradlew openApiGenerate` as two separate runs; `doc/oas.json` and `kiar-ui/openapi/` fully regenerated, never edited by hand
-- [ ] UI text changed → keys in both `kiar-ui/src/assets/i18n/en.json` and `de.json`; `npm run i18n:check` passes
-- [ ] Invariants listed in the spec have a test that fails if they are broken (`BuildInfoTest`; the public route is checked by the step 3 request without a session, since the backend has no route test harness)
-- [ ] Documentation this change invalidates (agent guidelines, architecture record, review policy) is updated in this PR
-- [ ] Spec status set to *Implemented*; ADR-0020 set to *Accepted*; this plan set to *Done*
-- [ ] PR body follows `.github/PULL_REQUEST_TEMPLATE.md`
+- [x] All steps above ticked, all acceptance criteria of the spec confirmed. A1: a scratch tag `v9.8.7` on a clean
+  scratch commit made `printVersion` print `9.8.7` (step 1; tag and worktree removed afterwards). Every component
+  takes the version from that same Gradle value, which the builds with `-PkiarVersion=1.2.3` (step 4) and `9.9.9`
+  (step 6: manifest, `/api/version`, served `info.version`, footer, about dialog) showed end to end.
+- [x] Backend builds with JDK 21: `./gradlew :kiar-ingest:build` (runs `:kiar-ingest:test`): `BuildInfoTest` 2/2,
+  `ImageDeploymentTargetTest` 4 with the POSIX-only case skipped on Windows
+- [x] Frontend: `npm run build` passes in `kiar-ui/`, `kiar-ui/dist` deleted afterwards. `npm test` cannot run until
+  #67 is fixed (deviation, step 6); A8 was checked by hand in Chrome instead.
+- [x] Routes or DTOs changed → server running on port 7070, then `./gradlew generateOAS` and `./gradlew openApiGenerate` as two separate runs; `doc/oas.json` and `kiar-ui/openapi/` fully regenerated, never edited by hand
+- [x] UI text changed → keys in both `kiar-ui/src/assets/i18n/en.json` and `de.json`. `npm run i18n:check` cannot
+  run until #68 is fixed (deviation, step 6); the key sets were compared directly, 303 keys each.
+- [x] Invariants listed in the spec have a test that fails if they are broken (`BuildInfoTest`; the public route is checked by the step 3 request without a session, since the backend has no route test harness)
+- [x] Documentation this change invalidates (agent guidelines, architecture record, review policy) is updated in this PR: architecture §8.5, §8.7, §8.10, §9; `doc/DOCKER.md`. AGENTS.md needed no change.
+- [x] Spec status set to *Implemented*; ADR-0020 set to *Accepted*; this plan set to *Done*
+- [x] PR body follows `.github/PULL_REQUEST_TEMPLATE.md`
 
 Removed from the template: the *Tables changed* line, because this change touches no table.
 

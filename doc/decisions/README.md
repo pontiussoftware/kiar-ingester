@@ -26,4 +26,4 @@ for why.
 | [0017](0017-roles-scoped-to-tenant.md) | Authorize by three roles, scoped to the user's institution and participant | domain | Accepted |
 | [0018](0018-public-security-issues.md) | File security fixes as public issues with minimal detail | process | Accepted |
 | [0019](0019-container-user-set-at-runtime.md) | The container runs as a user set at runtime with --user | architecture | Accepted |
-| [0020](0020-product-version-derived-from-the-git-tag.md) | The product version is derived from the git tag, and every component of a build reports it | process | Proposed |
+| [0020](0020-product-version-derived-from-the-git-tag.md) | The product version is derived from the git tag, and every component of a build reports it | process | Accepted |

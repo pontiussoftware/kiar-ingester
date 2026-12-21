@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
+| **Status** | Accepted |
 | **Kind** | process |
 | **Date** | 2026-12-20 |
 | **Origin** | #60 / `doc/specs/60-product-version-from-git-tag.md` |

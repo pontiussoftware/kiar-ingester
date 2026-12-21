@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Issue** | #60 |
-| **Status** | Reviewed |
+| **Status** | Implemented |
 | **Branch** | `feature/60-product-version-from-git-tag` |
 | **Plan** | `doc/plans/60-product-version-from-git-tag.md` |
 | **Decisions** | [ADR-0020](../decisions/0020-product-version-derived-from-the-git-tag.md) |
