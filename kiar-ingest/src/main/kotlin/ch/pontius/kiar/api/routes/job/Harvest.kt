@@ -27,13 +27,13 @@ val uploadDoc: RouteDoc = {
     tags("Job")
     parameters {
         pathParam("id", "The ID of the Job for which a file should be uploaded.")
-        queryParam("first", "Set to 'true' if the submitted chunk is the first one.", BOOLEAN)
-        queryParam("last", "Set to 'true' if the submitted chunk is the last one.", BOOLEAN)
+        queryParam("first", "Set to 'true' for the first chunk; it starts the upload and replaces anything uploaded before. A chunk without it is appended to an upload in progress. A single-chunk upload sends 'first' and 'last'.", BOOLEAN)
+        queryParam("last", "Set to 'true' for the last chunk; it completes the upload, after which the job can be scheduled. A single-chunk upload sends 'first' and 'last'.", BOOLEAN)
     }
     multipartFile("file", "The uploaded KIAR file.")
     responses {
         json<SuccessStatus>(200)
-        errors(401, 403, 500)
+        errors(400, 401, 403, 404, 413, 500)
     }
 }
 
@@ -62,11 +62,16 @@ suspend fun upload(call: ApplicationCall, config: Config) {
         Files.createDirectories(ingestPath)
     }
 
+    /* A chunk that doesn't start an upload must continue one. */
+    val target = ingestPath.resolve("$jobId.job")
+    if (!first && !Files.exists(target)) {
+        throw ErrorStatusException(400, "No upload in progress for job $jobId: send the first chunk with first=true (a single-chunk upload sends first=true and last=true).")
+    }
+
     /* Make sure that one file has been uploaded. */
     val upload = call.uploadedFiles("file", maxFileBytes = MAX_CHUNK_BYTES, maxFiles = 1).firstOrNull() ?: throw ErrorStatusException(401, "Uploaded file is missing.")
 
     /* The input file as a whole must stay below the configured limit; chunks are appended to what is already there. */
-    val target = ingestPath.resolve("$jobId.job")
     val existing = if (first || !Files.exists(target)) 0L else Files.size(target)
     if (existing + Files.size(upload.path) > config.maxJobUploadBytes) {
         upload.delete()
@@ -75,9 +80,9 @@ suspend fun upload(call: ApplicationCall, config: Config) {
 
     /* Create or re-use output file. TODO: In case of an error, we need a way to recover here. */
     val outputStream = if (first) {
-        Files.newOutputStream(ingestPath.resolve("$jobId.job"), StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE)
+        Files.newOutputStream(target, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE)
     } else {
-        Files.newOutputStream(ingestPath.resolve("$jobId.job"), StandardOpenOption.APPEND, StandardOpenOption.WRITE)
+        Files.newOutputStream(target, StandardOpenOption.APPEND, StandardOpenOption.WRITE)
     }
 
     /* Upload the first file. */
@@ -125,7 +130,7 @@ val scheduleJobDoc: RouteDoc = {
     }
     responses {
         json<SuccessStatus>(200)
-        errors(401, 403, 500)
+        errors(400, 401, 403, 404, 500)
     }
 }
 
@@ -138,7 +143,10 @@ suspend fun scheduleJob(call: ApplicationCall, server: IngesterServer) {
         val currentUser = call.currentUser()
         val job = Jobs.getById(jobId) ?: throw ErrorStatusException(404, "Job with ID $jobId does not exist.")
 
-        /* Check status of the job. */
+        /* Check status of the job. A job stays CREATED until the last chunk of its upload has arrived. */
+        if (job.status == JobStatus.CREATED) {
+            throw ErrorStatusException(400, "Job with ID $jobId can't be scheduled: its upload has not been completed (the last chunk must be sent with last=true).")
+        }
         if (job.status !in setOf(JobStatus.HARVESTED, JobStatus.FAILED, JobStatus.INTERRUPTED)) {
             throw ErrorStatusException(400, "Job with ID $jobId is in wrong state.")
         }

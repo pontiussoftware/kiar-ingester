@@ -41,6 +41,7 @@ internal val REASONS = mapOf(
     403 to "Forbidden",
     404 to "Not Found",
     409 to "Conflict",
+    413 to "Payload Too Large",
     429 to "Too Many Requests",
     500 to "Server Error"
 )
