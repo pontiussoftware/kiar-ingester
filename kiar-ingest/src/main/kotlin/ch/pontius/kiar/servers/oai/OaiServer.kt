@@ -49,6 +49,23 @@ class OaiServer {
 
         /** The simple date format used for queries. */
         private val GRANULARITY_FORMAT = SimpleDateFormat("yyyy-MM-dd")
+
+        /**
+         * The datestamp of every record, and the repository's earliest datestamp (ADR-0011). Records are replaced in full
+         * by every ingest (ADR-0009), so there is no meaningful change date per record.
+         */
+        internal const val DATESTAMP = "2024-01-01"
+
+        /**
+         * Whether the constant [DATESTAMP] lies within a harvester's `from` and `until` (inclusive, either may be
+         * absent). Selective harvesting is evaluated against the datestamp the repository reports, not against any
+         * content date (ADR-0011): either every record matches, or none does.
+         *
+         * @param from The normalised `from` date (`yyyy-MM-dd`), or null.
+         * @param until The normalised `until` date (`yyyy-MM-dd`), or null.
+         */
+        internal fun datestampWithin(from: String?, until: String?): Boolean =
+            (from == null || from <= DATESTAMP) && (until == null || DATESTAMP <= until)
     }
 
     /** The [DocumentBuilder] instance used by this [XmlDocumentParser]. */
@@ -160,7 +177,7 @@ class OaiServer {
         root.appendChild(root.ownerDocument.createElement("baseURL").apply { textContent = "https://ingest.kimnet.ch/api/$collection/oai-pmh" })
         root.appendChild(root.ownerDocument.createElement("protocolVersion").apply { textContent = "2.0" })
         root.appendChild(root.ownerDocument.createElement("adminEmail").apply { textContent = "info@kimnet.ch" })
-        root.appendChild(root.ownerDocument.createElement("earliestDatestamp").apply { textContent = "2024-01-01" })
+        root.appendChild(root.ownerDocument.createElement("earliestDatestamp").apply { textContent = DATESTAMP })
         root.appendChild(root.ownerDocument.createElement("deletedRecord").apply { textContent = "no" })
         root.appendChild(root.ownerDocument.createElement("granularity").apply { textContent = "YYYY-MM-DD" })
         return root.ownerDocument
@@ -261,7 +278,7 @@ class OaiServer {
         /* Create header element. */
         val headerElement = doc.createElement("header")
         headerElement.appendChild(doc.createElement("identifier").apply { textContent = response.uuid() })
-        headerElement.appendChild(doc.createElement("datestamp").apply { textContent = "2024-01-01" })
+        headerElement.appendChild(doc.createElement("datestamp").apply { textContent = DATESTAMP })
         recordElement.appendChild(headerElement)
 
         /* Map and append metadata. */
@@ -311,19 +328,13 @@ class OaiServer {
             }
         }
 
+        /* Every record has the same datestamp, so from and until select all records or none (ADR-0011). */
+        if (!datestampWithin(from?.let { GRANULARITY_FORMAT.format(it) }, until?.let { GRANULARITY_FORMAT.format(it) })) {
+            return handleError("noRecordsMatch", "No records match the query.")
+        }
+
         /* Prepare Apache Solr query. */
         val query = SolrQuery("*:*")
-        if (from != null && until != null) {
-            val from = GRANULARITY_FORMAT.format(from)
-            val until = GRANULARITY_FORMAT.format(until)
-            query.addFilterQuery("date:[$from TO $until]")
-        } else if (from != null) {
-            val from = GRANULARITY_FORMAT.format(from)
-            query.addFilterQuery("date:[$from TO *]")
-        } else if (until != null) {
-            val until = GRANULARITY_FORMAT.format(until)
-            query.addFilterQuery("date:[* TO $until]")
-        }
         if (set != null) {
             query.addFilterQuery(setToFilterQuery(set) ?: return handleError("badArgument", "Unknown or malformed set '$set'."))
         }
@@ -350,7 +361,7 @@ class OaiServer {
 
             /* Create header element. */
             headerElement.appendChild(doc.createElement("identifier").apply { textContent = document.uuid() })
-            headerElement.appendChild(doc.createElement("datestamp").apply { textContent = "2024-01-01" })
+            headerElement.appendChild(doc.createElement("datestamp").apply { textContent = DATESTAMP })
             recordElement.appendChild(headerElement)
 
             /* Map and append metadata. */
@@ -417,15 +428,13 @@ class OaiServer {
             }
         }
 
+        /* Every record has the same datestamp, so from and until select all records or none (ADR-0011). */
+        if (!datestampWithin(from?.let { GRANULARITY_FORMAT.format(it) }, until?.let { GRANULARITY_FORMAT.format(it) })) {
+            return handleError("noRecordsMatch", "No records match the query.")
+        }
+
         /* Prepare Apache Solr query. */
         val query = SolrQuery("*:*")
-        if (from != null && until != null) {
-            query.addFilterQuery("date:[${GRANULARITY_FORMAT.format(from)} TO ${GRANULARITY_FORMAT.format(until)}]")
-        } else if (from != null) {
-            query.addFilterQuery("date:[${GRANULARITY_FORMAT.format(from)} TO *]")
-        } else if (until != null) {
-            query.addFilterQuery("date:[* TO ${GRANULARITY_FORMAT.format(until)}]")
-        }
         if (set != null) {
             query.addFilterQuery(setToFilterQuery(set) ?: return handleError("badArgument", "Unknown or malformed set '$set'."))
         }
