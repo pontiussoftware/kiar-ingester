@@ -5,7 +5,14 @@
 #
 # The image is tagged with the published name and KIAR_VERSION, so a later `docker compose up -d` without this file
 # runs the local build until a published image of that version is pulled.
+#
+# KIAR_BUILD_VERSION, KIAR_BUILD_COMMIT and KIAR_BUILD_COMMITTED_AT carry the version the image reports (ADR-0020).
+# Without them it reports 0.0.0-unknown; doc/DOCKER.md shows how to fill them from git.
 services:
   kiar:
     build:
       context: .
+      args:
+        KIAR_BUILD_VERSION: ${KIAR_BUILD_VERSION:-}
+        KIAR_BUILD_COMMIT: ${KIAR_BUILD_COMMIT:-}
+        KIAR_BUILD_COMMITTED_AT: ${KIAR_BUILD_COMMITTED_AT:-}

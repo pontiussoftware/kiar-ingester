@@ -72,5 +72,8 @@
 </article>
 
 <footer id="footer">
-  <h3>{{ 'footer.title' | translate }}</h3>
+  <h3>
+    {{ 'footer.title' | translate }}
+    <button mat-button class="version" (click)="about()" [matTooltip]="'footer.about' | translate">{{ 'footer.version' | translate: {version: version.frontend} }}</button>
+  </h3>
 </footer>

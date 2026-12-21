@@ -30,12 +30,28 @@ COPY doc ./doc
 COPY kiar-ui ./kiar-ui
 COPY kiar-ingest ./kiar-ingest
 
+# The product version, commit and commit time (ADR-0020). .git is not part of the build context, so Gradle cannot derive
+# them here: they are passed in as build arguments (see doc/DOCKER.md) and handed to Gradle only when set. Without them
+# the build reports 0.0.0-unknown.
+ARG KIAR_BUILD_VERSION=
+ARG KIAR_BUILD_COMMIT=
+ARG KIAR_BUILD_COMMITTED_AT=
+
 # Gradle home is cached between builds (dependencies, wrapper distribution, downloaded Node.js).
 RUN --mount=type=cache,target=/root/.gradle \
-    ./gradlew :kiar-ingest:installDist --no-daemon --console=plain
+    ./gradlew :kiar-ingest:installDist --no-daemon --console=plain \
+      ${KIAR_BUILD_VERSION:+-PkiarVersion=$KIAR_BUILD_VERSION} \
+      ${KIAR_BUILD_COMMIT:+-PkiarCommit=$KIAR_BUILD_COMMIT} \
+      ${KIAR_BUILD_COMMITTED_AT:+-PkiarCommittedAt=$KIAR_BUILD_COMMITTED_AT}
 
 # ---------------------------------------------------------------------------------------------------
 FROM eclipse-temurin:21-jre AS runtime
+
+# The same version and commit as the build stage, as OCI labels (ADR-0020).
+ARG KIAR_BUILD_VERSION=
+ARG KIAR_BUILD_COMMIT=
+LABEL org.opencontainers.image.version="${KIAR_BUILD_VERSION:-0.0.0-unknown}" \
+      org.opencontainers.image.revision="${KIAR_BUILD_COMMIT:-unknown}"
 
 # The application runs as whatever user the container is started with (`docker run --user UID:GID`, or `user:` in
 # compose), so that files written to the mapped host folders belong to their owner (ADR-0019). Nothing in the image

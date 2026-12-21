@@ -1,5 +1,6 @@
 package ch.pontius.kiar.utilities
 
+import ch.pontius.kiar.BuildInfo
 import io.github.oshai.kotlinlogging.KLogger
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.serialization.Serializable
@@ -53,7 +54,7 @@ object Geocoding {
         connection.setRequestMethod("GET")
         connection.connectTimeout = CONNECT_TIMEOUT_MS
         connection.readTimeout = READ_TIMEOUT_MS
-        connection.setRequestProperty("User-Agent", "Mozilla/5.0 (compatible; Kiar/1.0.0; +https://www.kimnet.ch)")
+        connection.setRequestProperty("User-Agent", "Mozilla/5.0 (compatible; Kiar/${BuildInfo.CURRENT.version}; +https://www.kimnet.ch)")
         if (connection.getResponseCode() != 200) {
             logger.error { "Failed to generate coordinates from address: HTTP Status Code ${connection.getResponseCode()}" }
             null

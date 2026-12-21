@@ -31,6 +31,43 @@ application {
     applicationDefaultJvmArgs = listOf("-Xms512M", "-Xmx4G")
 }
 
+/*
+ * Build information (ADR-0020): version, commit and commit time derived in the root build, written to
+ * kiar-build.properties on the classpath. The server, the tests and the distribution read the same file.
+ */
+val kiarVersion = project.version.toString()
+val kiarCommit = project.extra["kiarCommit"] as String
+val kiarCommittedAt = project.extra["kiarCommittedAt"] as String
+val buildInfoDir = layout.buildDirectory.dir("generated/resources/buildinfo")
+val generateBuildInfo = tasks.register("generateBuildInfo") {
+    description = "Writes kiar-build.properties with the product version, commit and commit time."
+    inputs.property("version", kiarVersion)
+    inputs.property("commit", kiarCommit)
+    inputs.property("committedAt", kiarCommittedAt)
+    outputs.dir(buildInfoDir)
+    doLast {
+        val file = buildInfoDir.get().file("kiar-build.properties").asFile
+        file.parentFile.mkdirs()
+        file.writeText("version=$kiarVersion\ncommit=$kiarCommit\ncommittedAt=$kiarCommittedAt\n", Charsets.UTF_8)
+    }
+}
+sourceSets.main {
+    resources.srcDir(generateBuildInfo)
+}
+
+tasks.jar {
+    manifest {
+        attributes("Implementation-Title" to "kiar-ingest", "Implementation-Version" to kiarVersion)
+    }
+}
+
+tasks.test {
+    /* BuildInfoTest compares what the server reads with what the build derived. */
+    systemProperty("kiar.expected.version", kiarVersion)
+    systemProperty("kiar.expected.commit", kiarCommit)
+    systemProperty("kiar.expected.committedAt", kiarCommittedAt)
+}
+
 /* Adjust names for archives. */
 tasks.distZip {
     archiveFileName = "kiar-ingest-bin.zip"

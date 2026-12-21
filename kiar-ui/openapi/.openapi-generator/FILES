@@ -7,6 +7,7 @@ api/api.ts
 api/collection.service.ts
 api/config.service.ts
 api/entityMapping.service.ts
+api/info.service.ts
 api/institution.service.ts
 api/job.service.ts
 api/jobTemplate.service.ts
@@ -24,6 +25,7 @@ index.ts
 model/apacheSolrCollection.ts
 model/apacheSolrConfig.ts
 model/attributeMapping.ts
+model/buildInfo.ts
 model/canton.ts
 model/collectionType.ts
 model/createJobRequest.ts

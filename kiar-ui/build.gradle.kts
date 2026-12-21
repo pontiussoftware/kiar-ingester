@@ -21,12 +21,18 @@ node {
 }
 
 /**
- * New task to build front-end.
+ * Builds the front-end with the product version derived from git (ADR-0020), passed to `ng build` as the define
+ * KIAR_VERSION (read in src/environments/build-version.ts).
+ *
+ * The Angular CLI declared in package.json is run through node directly rather than through an npm script, because
+ * npm hands script arguments to a shell, which strips the quotes of the string literal on Linux but not on Windows.
  */
-val buildFrontend = tasks.register<com.github.gradle.node.npm.task.NpmTask>("buildFrontend") {
+val buildFrontend = tasks.register<com.github.gradle.node.task.NodeTask>("buildFrontend") {
     dependsOn(tasks.npmInstall)
-    /* Uses the Angular CLI version declared in package.json instead of a separately downloaded one. */
-    args.value(listOf("run", "build", "--", "--configuration=production", "--output-path=build/dist"))
+    val version = project.version.toString()
+    inputs.property("kiarVersion", version)
+    script.set(file("node_modules/@angular/cli/bin/ng.js"))
+    args.set(listOf("build", "--configuration=production", "--output-path=build/dist", "--define", "KIAR_VERSION='$version'"))
 }
 
 /**

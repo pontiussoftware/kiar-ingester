@@ -1,6 +1,7 @@
 export * from './apacheSolrCollection';
 export * from './apacheSolrConfig';
 export * from './attributeMapping';
+export * from './buildInfo';
 export * from './canton';
 export * from './collectionType';
 export * from './createJobRequest';

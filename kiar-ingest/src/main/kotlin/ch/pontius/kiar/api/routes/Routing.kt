@@ -1,6 +1,8 @@
 package ch.pontius.kiar.api.routes
 
 import ch.pontius.kiar.PUBLIC_RATE_LIMIT
+import ch.pontius.kiar.api.routes.info.getVersion
+import ch.pontius.kiar.api.routes.info.getVersionDoc
 import ch.pontius.kiar.api.model.user.Role
 import ch.pontius.kiar.api.routes.collection.*
 import ch.pontius.kiar.api.routes.config.*
@@ -199,8 +201,9 @@ fun Route.configureApiRoutes(config: Config, server: IngesterServer, oaiServer: 
         }
     }
 
-    /* Endpoints related to OAI-PMH and SRU (public); rate-limited per client unless the limit is disabled. */
+    /* Public endpoints: OAI-PMH, SRU and the product version (ADR-0020); rate-limited per client unless the limit is disabled. */
     val publication: Route.() -> Unit = {
+        get("version") { getVersion(call) }.describe(getVersionDoc)
         route("{collection}") {
             get("oai-pmh") { io { getOaiPmh(call, oaiServer) } }.describe(getOaiPmhDoc)
             post("oai-pmh") { io { postOaiPmh(call, oaiServer) } }.describe(postOaiPmhDoc)
