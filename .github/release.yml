@@ -1,0 +1,17 @@
+# Groups the release notes GitHub generates from the merged pull requests (ADR-0021), by the labels of the pull
+# requests themselves (not those of the issues they close). The first matching category wins; pull requests without
+# one of these labels end up under "Other changes".
+changelog:
+  categories:
+    - title: Features
+      labels:
+        - enhancement
+    - title: Fixes
+      labels:
+        - bug
+    - title: Documentation
+      labels:
+        - documentation
+    - title: Other changes
+      labels:
+        - "*"

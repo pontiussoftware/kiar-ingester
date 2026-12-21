@@ -23,14 +23,22 @@ then go into a small follow-up pull request that ticks the step and drops the no
 
 ### 1. Moving tags and release-note groups — covers R7, R8
 
-- [ ] `.github/scripts/moving-tags.sh <tag>`: reads the release tags (`git tag --list` filtered to `vX.Y.Z`),
+- [x] `.github/scripts/moving-tags.sh <tag>`: reads the release tags (`git tag --list` filtered to `vX.Y.Z`),
   prints which of `X.Y`, `X` and `latest` the given tag may move (one per line), using `sort -V`.
-- [ ] `.github/release.yml`: categories *Features* (`enhancement`), *Fixes* (`bug`), *Documentation*
+- [x] `.github/release.yml`: categories *Features* (`enhancement`), *Fixes* (`bug`), *Documentation*
   (`documentation`), *Other changes* (`*`).
-- [ ] Test: run the script in a scratch repository with tags `v1.4.1 v1.5.0 v1.6.0 v2.0.0`, then for a new
+- [x] Test: run the script in a scratch repository with tags `v1.4.1 v1.5.0 v1.6.0 v2.0.0`, then for a new
   highest (`v2.0.1`), a patch of an older minor (`v1.6.1`: `1.6` and `1`), a patch of an older major line with a
   newer minor (`v1.5.1`: only `1.5`) (A7).
-- [ ] Verify: the expected lines for each case; `shellcheck` if available.
+- [x] Verify: the expected lines for each case; `shellcheck` if available.
+- [x] Result: with `v1.4.1 v1.5.0 v1.6.0 v2.0.0` (plus `v.1.3.0` and `v1.6.0-rc.1`, both ignored): `v2.0.1` → `2.0 2
+  latest`; `v1.6.1` → `1.6 1`; `v1.5.1` → `1.5`; then `v1.10.0` → `1.10 1` and `v1.9.1` → `1.9` (numeric order).
+  `v1.6` and a missing tag stop with a message. shellcheck isn't installed locally; the workflow runs it (step 2).
+- [x] Found: GitHub groups generated notes by the labels of the pull requests, not of the issues they close, and
+  21 of the 24 pull requests merged since `v1.4.1` had none. Agreed fix: their issues' type label (`enhancement`,
+  `bug`, `documentation`) was copied onto them on 2026-12-21, and #69 got `enhancement`. #4 closes no issue and
+  stays unlabelled (*Other changes*). Step 4 adds the labelling rule to `doc/process.md` and a pre-tag check to
+  `doc/RELEASING.md`.
 
 ### 2. Workflow gates and pull-request dry run — covers R1, R2, R3, R4, R10, R12, R13
 
@@ -72,7 +80,9 @@ then go into a small follow-up pull request that ticks the step and drops the no
   to do when a run fails half-way, and the one-time package visibility setting.
 - [ ] `doc/DOCKER.md`: *Versions* links `doc/RELEASING.md`; *Upgrading* says that migrations are described in the
   pull requests linked from the release notes.
-- [ ] `doc/process.md`: a short *Release* paragraph linking `doc/RELEASING.md`.
+- [ ] `doc/process.md`: a short *Release* paragraph linking `doc/RELEASING.md`, and the rule that a pull request
+  carries its issue's type label (`enhancement`, `bug` or `documentation`), which groups the release notes.
+- [ ] `doc/RELEASING.md`: before tagging, list the pull requests merged since the last release without a type label.
 - [ ] `doc/architecture.md` §8.10 mentions the release workflow; §9 mentions ADR-0021.
 - [ ] Verify (A8): links resolve; A6 by reading `release.yml`.
 
@@ -120,3 +130,4 @@ Removed from the template, because this change touches none of them: the fronten
 
 | Date | Step | Deviation | Spec updated? |
 |---|---|---|---|
+| 2026-12-21 | 1 | Release notes are grouped by pull-request labels only, and most merged pull requests had none. Agreed: copy the closing issue's type label onto the 21 unlabelled pull requests since `v1.4.1`, add the labelling rule to `doc/process.md` and a pre-tag check to `doc/RELEASING.md` (step 4). | Yes (R14) |

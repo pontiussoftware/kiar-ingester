@@ -75,7 +75,7 @@ Further facts that constrain the design:
 | R11 | Re-running for the same tag (re-run of the job, or a manual run) replaces the image tags and the release assets without errors, and keeps an existing release's notes. |
 | R12 | The workflow runs with the least permissions it needs (`contents: write`, `packages: write`), uses `GITHUB_TOKEN` only, and pins third-party actions to a major version. |
 | R13 | Changes to the workflow, the `Dockerfile` or `docker/` can be exercised in their pull request without publishing anything (see D4). |
-| R14 | `doc/RELEASING.md` describes how to cut a release, what it publishes, how to repeat it, and the one-time setup (package visibility). `doc/DOCKER.md` and `doc/process.md` point to it, and the *Upgrading* section says where migrations are described. |
+| R14 | `doc/RELEASING.md` describes how to cut a release, what it publishes, how to repeat it, and the one-time setup (package visibility). `doc/DOCKER.md` and `doc/process.md` point to it, and the *Upgrading* section says where migrations are described. `doc/process.md` asks that a pull request carry its issue's type label, because the notes are grouped by pull-request labels. |
 
 ## 4. Design outline
 
