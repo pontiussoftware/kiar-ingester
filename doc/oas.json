@@ -2725,7 +2725,7 @@
                     {
                         "name": "first",
                         "in": "query",
-                        "description": "Set to 'true' if the submitted chunk is the first one.",
+                        "description": "Set to 'true' for the first chunk; it starts the upload and replaces anything uploaded before. A chunk without it is appended to an upload in progress. A single-chunk upload sends 'first' and 'last'.",
                         "schema": {
                             "type": "boolean"
                         }
@@ -2733,7 +2733,7 @@
                     {
                         "name": "last",
                         "in": "query",
-                        "description": "Set to 'true' if the submitted chunk is the last one.",
+                        "description": "Set to 'true' for the last chunk; it completes the upload, after which the job can be scheduled. A single-chunk upload sends 'first' and 'last'.",
                         "schema": {
                             "type": "boolean"
                         }
@@ -2767,6 +2767,16 @@
                             }
                         }
                     },
+                    "400": {
+                        "description": "Bad Request",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorStatus"
+                                }
+                            }
+                        }
+                    },
                     "401": {
                         "description": "Unauthorized",
                         "content": {
@@ -2779,6 +2789,26 @@
                     },
                     "403": {
                         "description": "Forbidden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorStatus"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorStatus"
+                                }
+                            }
+                        }
+                    },
+                    "413": {
+                        "description": "Payload Too Large",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -2838,6 +2868,16 @@
                             }
                         }
                     },
+                    "400": {
+                        "description": "Bad Request",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorStatus"
+                                }
+                            }
+                        }
+                    },
                     "401": {
                         "description": "Unauthorized",
                         "content": {
@@ -2850,6 +2890,16 @@
                     },
                     "403": {
                         "description": "Forbidden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorStatus"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
                         "content": {
                             "application/json": {
                                 "schema": {

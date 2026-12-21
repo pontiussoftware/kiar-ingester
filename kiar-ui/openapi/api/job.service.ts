@@ -599,8 +599,8 @@ export class JobService extends BaseService {
      * Uploads a file for the given job.
      * @endpoint put /api/jobs/{id}/upload
      * @param id The ID of the Job for which a file should be uploaded.
-     * @param first Set to \&#39;true\&#39; if the submitted chunk is the first one.
-     * @param last Set to \&#39;true\&#39; if the submitted chunk is the last one.
+     * @param first Set to \&#39;true\&#39; for the first chunk; it starts the upload and replaces anything uploaded before. A chunk without it is appended to an upload in progress. A single-chunk upload sends \&#39;first\&#39; and \&#39;last\&#39;.
+     * @param last Set to \&#39;true\&#39; for the last chunk; it completes the upload, after which the job can be scheduled. A single-chunk upload sends \&#39;first\&#39; and \&#39;last\&#39;.
      * @param file 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
