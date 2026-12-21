@@ -6,7 +6,7 @@
 | **Status** | Draft |
 | **Branch** | `feature/61-release-workflow` |
 | **Plan** | `doc/plans/61-release-workflow.md` |
-| **Decisions** | ADR-0021 (proposed, see §6) |
+| **Decisions** | [ADR-0021](../decisions/0021-releases-cut-by-version-tag.md) |
 | **Author / date** | Ralph Gasser, 2026-12-21 |
 
 ## 1. Context
@@ -56,7 +56,7 @@ Further facts that constrain the design:
 - Maven artefacts, and images for branches or untagged commits.
 - Pre-release tags (`v1.6.0-rc.1`) and back-port releases on older lines are not automated beyond what R7 says
   about moving tags.
-- Signing images or archives, SBOMs and provenance attestations.
+- Checksums (`SHA256SUMS`), signatures, SBOMs and provenance attestations for the image or the archives.
 
 ## 3. Requirements
 
@@ -129,28 +129,26 @@ A2, A3 and A5 can only be checked after the merge, on the first real tag. A fail
 
 ## 6. Decisions needed
 
-- [ ] **D1 — Releases are cut only by pushing a `vX.Y.Z` tag on `main`.** No snapshot images, no pre-release
-      tags; the tag must build as exactly its version. → ADR-0021, recommended.
-- [ ] **D2 — Image platforms.** Recommended: `linux/amd64` only. Multi-arch would build the Gradle and Node stage
-      under QEMU, which multiplies the build time; `arm64` can be added when someone needs it. → ADR-0021.
-- [ ] **D3 — The GHCR package is public**, matching the public repository. If it isn't public after the first
-      push, an organisation owner switches it once by hand. → ADR-0021.
-- [ ] **D4 — How to exercise the workflow before merging.** Recommended: a `pull_request` dry run limited to
-      changes of the workflow, `Dockerfile` and `docker/` that builds and checks but publishes nothing. It is not a
-      general CI (a non-goal). Alternative: no dry run; the first real tag is the first run, with repeat runs as
-      the fallback. → ADR-0021.
-- [ ] **D5 — The image is built by the `Dockerfile`, not assembled from the runner's distribution.** Recommended:
-      the published image is then exactly what `doc/DOCKER.md` tells people to build locally, at the cost of
-      compiling twice per release (once with tests on the runner, once in the image build). → ADR-0021.
+All settled with Ralph Gasser on 2026-12-21 and recorded in
+[ADR-0021](../decisions/0021-releases-cut-by-version-tag.md).
 
-D1–D5 are recorded together in ADR-0021 once settled.
+- [x] **D1 — Releases are cut only by pushing a `vX.Y.Z` tag on `main`.** No snapshot images, no pre-release
+      tags; the tag must build as exactly its version. → R1, R2, ADR-0021
+- [x] **D2 — Image platforms:** `linux/amd64` only. Multi-arch would build the Gradle and Node stage under QEMU;
+      `arm64` can be added when someone needs it. → R5, ADR-0021
+- [x] **D3 — The GHCR package is public**, matching the public repository. If it isn't public after the first
+      push, an organisation owner switches it once by hand. → R6, R14, ADR-0021
+- [x] **D4 — A `pull_request` dry run** limited to changes of the workflow, `Dockerfile` and `docker/` builds and
+      checks but publishes nothing. It is not a general CI. → R13, ADR-0021
+- [x] **D5 — The image is built by the `Dockerfile`,** not assembled from the runner's distribution, at the cost
+      of compiling twice per release. → R4, ADR-0021
 
 ## 7. Open questions
 
-- **Q1** — Moving tags (R7): is the "highest in scope" rule wanted, or is it simpler to say KIAR releases only
-  forward and always move `X.Y`, `X` and `latest`?
-- **Q2** — Should the release attach SHA-256 checksums of the archives (`SHA256SUMS`)? It's cheap to add, but
-  the issue doesn't ask for it, so it isn't a requirement yet.
+None. Answered on 2026-12-21:
+
+- **Q1** — Moving tags follow the highest-in-scope rule of R7. → ADR-0021
+- **Q2** — No checksums for now; listed under non-goals.
 
 ## 8. Review log
 
