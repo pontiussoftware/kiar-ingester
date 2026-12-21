@@ -1,7 +1,7 @@
 import {NgModule} from '@angular/core';
 import {RouterModule, Routes} from '@angular/router';
 import {LoginComponent} from "./components/session/login/login.component";
-import {canActivateAdministrator, canActivateEverybody, canActivateViewer} from "./services/guards";
+import {canActivateAdministrator, canActivateEverybody, canActivateManager, canActivateViewer} from "./services/guards";
 import {DashboardComponent} from "./components/dashboard/dashboard.component";
 import {ForbiddenComponent} from "./components/session/forbidden/forbidden.component";
 import {AdminDashboardComponent} from "./components/admin/dashboard/admin-dashboard.component";
@@ -40,7 +40,7 @@ const routes: Routes = [
 
   /* Now come all the routes that require authentication as a VIEWER, MANAGER or ADMINISTRATOR */
   { path: 'manager/dashboard', component: DashboardComponent, canActivate: [canActivateViewer] },
-  { path: 'manager/logs/:id', component: JobLogComponent, canActivate: [canActivateViewer] },
+  { path: 'manager/logs/:id', component: JobLogComponent, canActivate: [canActivateManager] },
 
   // otherwise redirect to home
   { path: '', redirectTo: 'manager/dashboard', pathMatch: 'full' }
