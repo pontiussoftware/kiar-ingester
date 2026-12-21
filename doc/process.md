@@ -80,7 +80,12 @@ Before marking the PR ready for review:
 - the definition of done in the plan is complete;
 - the spec's status is *Implemented* and the plan's status is *Done*;
 - ADRs created for this change are *Accepted*;
-- the PR body follows `.github/PULL_REQUEST_TEMPLATE.md` and links issue, spec, plan and ADRs.
+- the PR body follows `.github/PULL_REQUEST_TEMPLATE.md` and links issue, spec, plan and ADRs;
+- the PR carries the type label of its issue (`enhancement`, `bug` or `documentation`). The release notes are
+  grouped by the labels of pull requests, not of issues.
+
+A branch created from `origin/main` tracks `main`, so a plain `git push` would push to `main` and GitHub would
+count the open PR as merged. Push a new branch under its own name once with `git push -u origin <branch>`.
 
 ### 5. Decide
 
@@ -92,6 +97,12 @@ sequence regardless of kind, and are listed in `doc/decisions/README.md`.
 An ADR is immutable once *Accepted*. A changed decision is a new ADR that supersedes the old one.
 `doc/architecture.md` is the current overview; where it states a decision, it links to the ADR instead of
 repeating the rationale.
+
+### 6. Release
+
+A release is cut by pushing a tag `vX.Y.Z` on `main`; a workflow checks, builds and publishes it
+([ADR-0021](decisions/0021-releases-cut-by-version-tag.md)). The steps, including the check for unlabelled pull
+requests before tagging, are in [RELEASING.md](RELEASING.md).
 
 ## Artifact lifecycle
 

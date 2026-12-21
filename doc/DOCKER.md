@@ -19,14 +19,17 @@ ready-made example is in `configurations/docker-config.json`.
 
 ## Versions
 
-Every release `vX.Y.Z` publishes the image with the tags `X.Y.Z`, `X.Y`, `X` and `latest`. Pin an exact version in
-production by setting `KIAR_VERSION` in `.env`:
+Every release `vX.Y.Z` publishes the image for `linux/amd64` with the tag `X.Y.Z`. The moving tags `X.Y`, `X` and
+`latest` point to the highest release in their scope, so a patch for an older line never takes over `latest`. How
+releases are cut is described in [RELEASING.md](RELEASING.md). Pin an exact version in production by setting
+`KIAR_VERSION` in `.env`:
 
 ```bash
 KIAR_VERSION=1.6.0
 ```
 
-`latest` always moves to the newest release.
+`latest` always points to the newest release. The release notes, the distribution archives and the OpenAPI document
+of each version are on the [releases page](https://github.com/pontiussoftware/kiar-ingester/releases).
 
 Every image reports the version it was built as: in the dashboard footer, at `GET /api/version` and in the image
 labels `org.opencontainers.image.version` and `org.opencontainers.image.revision`
@@ -116,8 +119,9 @@ docker run -d --name kiar-ingest -p 7070:7070 --user 1234:1234 \
 2. Set `KIAR_VERSION` in `.env` to the new version.
 3. Run `docker compose pull && docker compose up -d`.
 
-Missing tables are created at start-up. Changes to existing tables need a manual migration, which the release notes
-describe.
+Read the release notes of every version you skip first. Missing tables are created at start-up. Changes to existing
+tables need a manual migration, which is described in the pull request that made the change; the release notes link
+each pull request.
 
 ## Memory
 

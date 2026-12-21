@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
+| **Status** | Accepted |
 | **Kind** | process |
 | **Date** | 2026-12-21 |
 | **Origin** | #61 / `doc/specs/61-release-workflow.md` |
