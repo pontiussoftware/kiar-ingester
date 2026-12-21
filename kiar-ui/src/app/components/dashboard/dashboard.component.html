@@ -1,7 +1,9 @@
 <h1>{{ 'dashboard.title' | translate }}
-  <button mat-mini-fab color="primary" (click)="createJob()" [matTooltip]="'dashboard.tooltips.addJob' | translate">
-    <mat-icon>add</mat-icon>
-  </button>
+  @if (authentication.isManager()) {
+    <button mat-mini-fab color="primary" (click)="createJob()" [matTooltip]="'dashboard.tooltips.addJob' | translate">
+      <mat-icon>add</mat-icon>
+    </button>
+  }
 </h1>
 
 <mat-tab-group>
@@ -97,8 +99,8 @@
         </td>
       </ng-container>
 
-      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-      <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+      <tr mat-header-row *matHeaderRowDef="displayedColumns()"></tr>
+      <tr mat-row *matRowDef="let row; columns: displayedColumns();"></tr>
 
       <!-- Row shown when there is no matching data that will be provided to the wrapper table. -->
       <tr class="mat-row" *matNoDataRow>
@@ -183,8 +185,8 @@
         </td>
       </ng-container>
 
-      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-      <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+      <tr mat-header-row *matHeaderRowDef="displayedColumns()"></tr>
+      <tr mat-row *matRowDef="let row; columns: displayedColumns();"></tr>
 
       <!-- Row shown when there is no matching data that will be provided to the wrapper table. -->
       <tr class="mat-row" *matNoDataRow>

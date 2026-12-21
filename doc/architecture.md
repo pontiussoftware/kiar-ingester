@@ -47,7 +47,7 @@ Inferred from the code and its comments; to be confirmed by the project lead.
 |---|---|
 | Administrators (`Role.ADMINISTRATOR`) | Configure Solr instances, mappings, job templates, institutions, collections and users. |
 | Managers (`Role.MANAGER`) | Upload exports and run or abort jobs for their own institution's participant, and maintain their institution's data and images. |
-| Viewers (`Role.VIEWER`) | See the job dashboard (no job logs; see #59). |
+| Viewers (`Role.VIEWER`) | See the job dashboard, read-only: no job logs and no job actions. |
 | Harvesters and portals | Consume OAI-PMH and SRU, and the Solr collections directly. |
 | Operators | Run the container, map the data folders, keep Solr reachable. |
 

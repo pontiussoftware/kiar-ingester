@@ -1,6 +1,7 @@
-import {AfterViewInit, Component, inject, OnDestroy, signal, viewChild} from "@angular/core";
+import {AfterViewInit, Component, computed, inject, OnDestroy, signal, viewChild} from "@angular/core";
 import {TranslatePipe, TranslateService} from "@ngx-translate/core";
 import {LanguageService} from "../../services/language.service";
+import {AuthenticationService} from "../../services/authentication.service";
 import {MatDialog} from "@angular/material/dialog";
 import {Job, JobService} from "../../../../openapi";
 import {firstValueFrom, interval, Subscription} from "rxjs";
@@ -52,8 +53,14 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   /** The {@link TranslateService} used to resolve user-facing messages. */
   private translate = inject(TranslateService);
 
-  /** Name of the columns being displayed by the data table. */
-  public readonly displayedColumns: string[] = ['name', 'status', 'source', 'template', 'statistics', 'changedAt', 'createdAt', 'createdBy',  'action'];
+  /** The {@link AuthenticationService}: only administrators and managers may act on jobs (ADR-0017). */
+  protected readonly authentication = inject(AuthenticationService);
+
+  /** Name of the columns being displayed by the data table. Viewers only read the dashboard, so they get no actions. */
+  public readonly displayedColumns = computed(() => {
+    const columns = ['name', 'status', 'source', 'template', 'statistics', 'changedAt', 'createdAt', 'createdBy'];
+    return this.authentication.isManager() ? [...columns, 'action'] : columns;
+  });
 
   /** The {@link JobHistoryDatasource} backing this {@link DashboardComponent}. */
   public readonly activeJobs: JobCurrentDatasource
