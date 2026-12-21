@@ -1,6 +1,7 @@
 package ch.pontius.kiar.ingester.processors.transformers
 
 import ch.pontius.kiar.api.model.config.image.ImageDeployment
+import ch.pontius.kiar.api.model.config.image.ImageFormat
 import ch.pontius.kiar.api.model.config.image.ImageFormat.JPEG
 import ch.pontius.kiar.api.model.config.image.ImageFormat.PNG
 import ch.pontius.kiar.api.model.job.JobLog
@@ -30,6 +31,15 @@ import java.util.*
 
 /** The [KLogger] instance for [ImageDeployment]. */
 private val logger: KLogger = KotlinLogging.logger {}
+
+/**
+ * The file name of the [counter]-th image (from 1) of the object [uuid], with the extension of the [format] it is
+ * written in: `<uuid>_NNN.jpg` or `<uuid>_NNN.png`.
+ */
+internal fun deployedImageName(uuid: String, counter: Int, format: ImageFormat): String = when (format) {
+    JPEG -> "${uuid}_%03d.jpg".format(counter)
+    PNG -> "${uuid}_%03d.png".format(counter)
+}
 
 /**
  * Checks that the target folder of an image deployment exists and that this process can write to it.
@@ -102,7 +112,7 @@ class ImageDeployment(override val input: Source<SolrInputDocument>): Transforme
                 for (provider in providers) {
                     val original = provider.open() ?: continue
                     for (deployment in deployments) {
-                        val imageName = "${it.uuid()}_%03d.jpg".format(counter)
+                        val imageName = deployedImageName(it.uuid(), counter, deployment.format)
                         val deployTo = Paths.get(deployment.path)
                         val actual = deployTo.resolve(context.jobTemplate.participantName).resolve(deployment.name).resolve(imageName)
                         val tmp = deployTo.resolve(context.jobTemplate.participantName).resolve("${deployment.name}~tmp").resolve(imageName)
