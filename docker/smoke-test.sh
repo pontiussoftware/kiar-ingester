@@ -73,8 +73,8 @@ start() {
 
 # Waits until the dashboard of container $1 answers, at most 120 seconds.
 wait_ready() {
-  local container="$1" i
-  for i in $(seq 1 60); do
+  local container="$1"
+  for _ in $(seq 1 60); do
     if docker exec "${container}" curl -fsS -o /dev/null "http://localhost:7070/" 2> /dev/null; then
       return 0
     fi
@@ -108,23 +108,23 @@ test_runtime_user() {
   prepare_volumes a1 1234:1234
   local c; c="$(start a1 "${IMAGE}" --user 1234:1234)"
   if wait_ready "${c}"; then pass "the dashboard answers"; else fail "the dashboard does not answer"; docker logs "${c}" | tail -20; fi
-  [ "$(docker exec "${c}" id -u):$(docker exec "${c}" id -g)" = "1234:1234" ] && pass "runs as 1234:1234" || fail "does not run as 1234:1234"
+  if [ "$(docker exec "${c}" id -u):$(docker exec "${c}" id -g)" = "1234:1234" ]; then pass "runs as 1234:1234"; else fail "does not run as 1234:1234"; fi
   local missing; missing="$(missing_files a1)"
-  [ -z "${missing}" ] && pass "config.json, kiar.db and kiar.log were created" || fail "missing: ${missing}"
+  if [ -z "${missing}" ]; then pass "config.json, kiar.db and kiar.log were created"; else fail "missing: ${missing}"; fi
   docker stop "${c}" > /dev/null
   local foreign; foreign="$(foreign_files a1 1234:1234)"
-  [ -z "${foreign}" ] && pass "everything created belongs to 1234:1234" || fail "files with another owner: ${foreign}"
+  if [ -z "${foreign}" ]; then pass "everything created belongs to 1234:1234"; else fail "files with another owner: ${foreign}"; fi
 }
 
 # A3: no --user; the image's default user, which is numeric and not root.
 test_default_user() {
   echo "A3: default user"
   local user; user="$(docker image inspect -f '{{.Config.User}}' "${IMAGE}")"
-  [ "${user}" = "1000:1000" ] && pass "image user is 1000:1000" || fail "image user is '${user}'"
+  if [ "${user}" = "1000:1000" ]; then pass "image user is 1000:1000"; else fail "image user is '${user}'"; fi
   prepare_volumes a3 1000:1000
   local c; c="$(start a3 "${IMAGE}")"
   if wait_ready "${c}"; then pass "the dashboard answers"; else fail "the dashboard does not answer"; docker logs "${c}" | tail -20; fi
-  [ "$(docker exec "${c}" id -u)" = "1000" ] && pass "runs as UID 1000" || fail "does not run as UID 1000"
+  if [ "$(docker exec "${c}" id -u)" = "1000" ]; then pass "runs as UID 1000"; else fail "does not run as UID 1000"; fi
   docker stop "${c}" > /dev/null
 }
 
@@ -139,7 +139,7 @@ test_legacy_data() {
   if wait_ready "${c}"; then pass "the new image starts on that data"; else fail "the new image does not start on that data"; docker logs "${c}" | tail -20; fi
   docker stop "${c}" > /dev/null
   local foreign; foreign="$(foreign_files a11 1000:1000)"
-  [ -z "${foreign}" ] && pass "ownership is unchanged (1000:1000)" || fail "files with another owner: ${foreign}"
+  if [ -z "${foreign}" ]; then pass "ownership is unchanged (1000:1000)"; else fail "files with another owner: ${foreign}"; fi
 }
 
 # A5: each folder KIAR writes to, given to root while the container runs as 1234:1234. The container must stop at
@@ -155,9 +155,9 @@ test_unwritable_folder() {
   output="$(timeout 60 docker run --rm --label "${LABEL}" $(volume_args "${case}") --user 1234:1234 "${IMAGE}" 2>&1)"
   status=$?
   set -e
-  [ "${status}" -ne 0 ] && [ "${status}" -ne 124 ] && pass "the container exits with ${status}" || fail "the container exits with ${status}"
-  [[ "${output}" == *"cannot write to ${folder} (running as UID:GID 1234:1234)"* ]] && pass "the message names ${folder} and 1234:1234" || fail "unexpected output: ${output}"
-  [[ "${output}" != *"Starting KIAR Ingest"* ]] && pass "the JVM was not started" || fail "the JVM was started"
+  if [ "${status}" -ne 0 ] && [ "${status}" -ne 124 ]; then pass "the container exits with ${status}"; else fail "the container exits with ${status}"; fi
+  if [[ "${output}" == *"cannot write to ${folder} (running as UID:GID 1234:1234)"* ]]; then pass "the message names ${folder} and 1234:1234"; else fail "unexpected output: ${output}"; fi
+  if [[ "${output}" != *"Starting KIAR Ingest"* ]]; then pass "the JVM was not started"; else fail "the JVM was started"; fi
 }
 
 # An existing configuration may be mapped read-only: KIAR never writes to /config.
