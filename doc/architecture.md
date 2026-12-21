@@ -270,13 +270,21 @@ and `./gradlew -q printVersion` prints the version for scripts and CI. Every com
 The committed `doc/oas.json` carries the placeholders `0.0.0` and `unknown` (written by `generateOAS`), so that it
 changes only when the contract does.
 
+Releases are cut by pushing such a tag on `main` ([ADR-0021](decisions/0021-releases-cut-by-version-tag.md)).
+`.github/workflows/release.yml` checks that the tag builds as exactly its version, runs the build with tests, builds
+the image from the `Dockerfile` and smoke-tests it, and only then publishes the image on GHCR (moving tags by
+`.github/scripts/moving-tags.sh`) and the GitHub release with its notes, the distribution archives and the stamped
+`oas.json`. Pull requests that change the release path run the same job as a dry run. The procedure is in
+[RELEASING.md](RELEASING.md).
+
 ## 9. Architecture decisions
 
 Decisions are recorded in [decisions/](decisions/README.md), which is the index. The choices in §4 link
 to their records. Further records cover the technology choices (Ktor: ADR-0004; SQLite and Exposed: ADR-0005),
 schema validation (ADR-0010; see §8.3), outcome reporting (ADR-0013; see §8.4), object identity (ADR-0014),
 rights (ADR-0015), sessions and authorization (ADR-0016 and ADR-0017; see §8.5), the handling of
-security fixes (ADR-0018), the container user (ADR-0019; see §8.9) and the product version (ADR-0020; see §8.10).
+security fixes (ADR-0018), the container user (ADR-0019; see §8.9), the product version (ADR-0020; see §8.10)
+and releases (ADR-0021; see §8.10).
 
 ## 10. Quality requirements
 
