@@ -28,6 +28,10 @@ KIAR_VERSION=1.6.0
 
 `latest` always moves to the newest release.
 
+Every image reports the version it was built as: in the dashboard footer, at `GET /api/version` and in the image
+labels `org.opencontainers.image.version` and `org.opencontainers.image.revision`
+(`docker inspect --format '{{json .Config.Labels}}' <image>`).
+
 ## Folders
 
 | Container path | Purpose | Access | `.env` variable |
@@ -133,10 +137,34 @@ docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 ```
 
 This builds the image from the source tree under the published name and `KIAR_VERSION`. A later `docker compose up -d`
-then runs that build until an image of that version is pulled. Without compose:
+then runs that build until an image of that version is pulled.
+
+The build context doesn't include `.git`, so the image can't work out its own version (ADR-0020). Pass it in from the
+checkout, or the image reports `0.0.0-unknown`:
 
 ```bash
-docker build -t kiar-ingest:dev .
+export KIAR_BUILD_VERSION=$(./gradlew -q printVersion)
+export KIAR_BUILD_COMMIT=$(git rev-parse HEAD)
+export KIAR_BUILD_COMMITTED_AT=$(git log -1 --format=%cI)
+docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+```
+
+In PowerShell:
+
+```powershell
+$env:KIAR_BUILD_VERSION = ./gradlew -q printVersion
+$env:KIAR_BUILD_COMMIT = git rev-parse HEAD
+$env:KIAR_BUILD_COMMITTED_AT = git log -1 --format=%cI
+docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+```
+
+Without compose, pass the same values as build arguments:
+
+```bash
+docker build -t kiar-ingest:dev \
+  --build-arg KIAR_BUILD_VERSION="$(./gradlew -q printVersion)" \
+  --build-arg KIAR_BUILD_COMMIT="$(git rev-parse HEAD)" \
+  --build-arg KIAR_BUILD_COMMITTED_AT="$(git log -1 --format=%cI)" .
 ```
 
 The build stage uses the Gradle wrapper and downloads its own Node.js, so only Docker is required on the build machine.

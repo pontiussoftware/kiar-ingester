@@ -144,8 +144,8 @@ The handful of choices that shape everything else. Their rationale is in the lin
 
 ## 8. Cross-cutting concepts
 
-No automated backend tests exist yet, so the "guarded by" column names the code that enforces each concept,
-not a test.
+The backend has only a few unit tests (`kiar-ingest/src/test`), so the "guarded by" column names the code that
+enforces each concept, not a test.
 
 ### 8.1 Domain model
 
@@ -231,7 +231,7 @@ Exposed (JDBC DSL) on SQLite. Table objects map rows to API models (`toJobTempla
 Each route has a `…Doc` description next to its handler (`api/openapi/OpenApiDsl.kt`). Ktor builds the
 OpenAPI document at runtime (`/swagger-docs`, Swagger UI at `/swagger-ui`), and `KiarSchemaInference`
 keeps enum, number-format and nullability output stable. `./gradlew generateOAS` (server running on
-port 7070) writes `doc/oas.json`, and `./gradlew openApiGenerate` regenerates `kiar-ui/openapi/`. Run
+port 7070) writes `doc/oas.json` with version placeholders (§8.10), and `./gradlew openApiGenerate` regenerates `kiar-ui/openapi/`. Run
 them as two separate Gradle calls.
 
 ### 8.8 Internationalisation
@@ -251,13 +251,32 @@ Image deployment targets are checked when a job starts (`checkDeploymentTarget` 
 `ingester/processors/transformers/ImageDeployment.kt`).
 Log4j2 writes to `logPath` (`kiar-ingest/src/main/resources/log4j2.xml`).
 
+### 8.10 Versioning
+
+The git tag `vX.Y.Z` is the only place a release version is set ([ADR-0020](decisions/0020-product-version-derived-from-the-git-tag.md)).
+The root `build.gradle.kts` derives the version with `git describe`: `X.Y.Z` on a tagged, clean commit,
+`X.Y.Z-<n>-g<commit>` (plus `-dirty`) otherwise, and `0.0.0-unknown` without git. It also records the commit and the
+commit time, not the build time. `-PkiarVersion`, `-PkiarCommit` and `-PkiarCommittedAt` override the three values,
+and `./gradlew -q printVersion` prints the version for scripts and CI. Every component reports the same values:
+
+| Where | How |
+|---|---|
+| Backend | `kiar-build.properties`, generated into the resources and read by `BuildInfo`; jar manifest `Implementation-Version` |
+| API | `GET /api/version` (public), `info.version` and `info.x-commit` of the served OpenAPI document |
+| Dashboard | `--define KIAR_VERSION` in `buildFrontend`, read in `src/environments/build-version.ts` (`dev` outside Gradle); footer, about dialog, and a reload warning when the server's version differs (`services/version.service.ts`) |
+| Outbound | Nominatim `User-Agent` (`utilities/Geocoding.kt`) |
+| Docker image | build arguments `KIAR_BUILD_VERSION`, `KIAR_BUILD_COMMIT`, `KIAR_BUILD_COMMITTED_AT` (the build context has no `.git`); OCI labels |
+
+The committed `doc/oas.json` carries the placeholders `0.0.0` and `unknown` (written by `generateOAS`), so that it
+changes only when the contract does.
+
 ## 9. Architecture decisions
 
 Decisions are recorded in [decisions/](decisions/README.md), which is the index. The choices in §4 link
 to their records. Further records cover the technology choices (Ktor: ADR-0004; SQLite and Exposed: ADR-0005),
 schema validation (ADR-0010; see §8.3), outcome reporting (ADR-0013; see §8.4), object identity (ADR-0014),
 rights (ADR-0015), sessions and authorization (ADR-0016 and ADR-0017; see §8.5), the handling of
-security fixes (ADR-0018) and the container user (ADR-0019; see §8.9).
+security fixes (ADR-0018), the container user (ADR-0019; see §8.9) and the product version (ADR-0020; see §8.10).
 
 ## 10. Quality requirements
 

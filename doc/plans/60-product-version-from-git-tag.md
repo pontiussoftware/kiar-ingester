@@ -148,12 +148,17 @@ implementation (#134) is reused where KIAR's structure allows.
 
 ### 8. Documentation and clean-up — covers R15
 
-- [ ] `doc/DOCKER.md`: building locally passes the version arguments (commands for bash and PowerShell).
-- [ ] `doc/architecture.md`: a short §8 subsection *Versioning* (or in §8.9) on the scheme, `printVersion`,
+- [x] `doc/DOCKER.md`: building locally passes the version arguments (commands for bash and PowerShell).
+- [x] `doc/architecture.md`: a short §8 subsection *Versioning* (or in §8.9) on the scheme, `printVersion`,
   placeholders in `doc/oas.json`; §9 mentions ADR-0020.
-- [ ] `git grep` for `1.6.0`, `1.0.1`, `Kiar/1.0.0` and a `version` in `package.json` other than `0.0.0` finds
+- [x] `git grep` for `1.6.0`, `1.0.1`, `Kiar/1.0.0` and a `version` in `package.json` other than `0.0.0` finds
   no product version (A11).
-- [ ] Verify: the definition of done below.
+- [x] Verify: the definition of done below.
+- [x] Result: `doc/DOCKER.md` has the build arguments for compose (bash and PowerShell) and `docker build`, and says
+  where an image reports its version. `doc/architecture.md` has §8.10 *Versioning*, a pointer from §8.7, ADR-0020
+  in §9, and the stale "no backend tests" note in §8 corrected. `git grep` finds no product version: the remaining
+  `1.6.0` hits are the third-party `@jridgewell/sourcemap-codec` in `package-lock.json`, and `1.0.1` only in
+  per-class `@version` KDoc tags (a non-goal). `./gradlew :kiar-ingest:build` passes.
 
 ## Requirement coverage
 
