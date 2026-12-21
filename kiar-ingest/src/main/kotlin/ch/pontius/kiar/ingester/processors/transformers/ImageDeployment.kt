@@ -8,6 +8,7 @@ import ch.pontius.kiar.api.model.job.JobLog
 import ch.pontius.kiar.api.model.job.JobLogContext
 import ch.pontius.kiar.api.model.job.JobLogLevel
 import ch.pontius.kiar.ingester.media.MediaProvider
+import ch.pontius.kiar.ingester.parsing.values.images.checkImageSources
 import ch.pontius.kiar.ingester.processors.ProcessingContext
 import ch.pontius.kiar.ingester.processors.sources.Source
 import ch.pontius.kiar.ingester.solrj.*
@@ -64,7 +65,7 @@ internal fun checkDeploymentTarget(deployment: ImageDeployment): Path {
  * The [SolrInputDocument] is updated to contain the path to the new file.
  *
  * @author Ralph Gasser
- * @version 1.6.1
+ * @version 1.7.0
  */
 class ImageDeployment(override val input: Source<SolrInputDocument>): Transformer<SolrInputDocument, SolrInputDocument> {
     /**
@@ -77,6 +78,9 @@ class ImageDeployment(override val input: Source<SolrInputDocument>): Transforme
             logger.warn { "No image deployment configurations were found." }
             return this.input.toFlow(context)
         }
+
+        /* An image file mapping without a source directory loads no images; fail now rather than deploy nothing. */
+        context.jobTemplate.mapping?.let { checkImageSources(it) }
 
         /* The temporary directory to deploy images to. */
         val writers = mutableMapOf<ImageDeployment, ImageWriter>()

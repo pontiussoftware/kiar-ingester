@@ -1,6 +1,8 @@
 package ch.pontius.kiar.ingester.parsing.values.images
 
 import ch.pontius.kiar.api.model.config.mappings.AttributeMapping
+import ch.pontius.kiar.api.model.config.mappings.EntityMapping
+import ch.pontius.kiar.api.model.config.mappings.ValueParser as ParserType
 import ch.pontius.kiar.api.model.job.JobLog
 import ch.pontius.kiar.api.model.job.JobLogContext
 import ch.pontius.kiar.api.model.job.JobLogLevel
@@ -13,10 +15,28 @@ import org.apache.solr.common.SolrInputDocument
 import java.nio.file.Paths
 
 /**
+ * Checks that every [ParserType.IMAGE_FILE] attribute of [mapping] has a
+ * `source` parameter. Without it, [FileImageValueParser] loads no image at all, so a job would end green with empty
+ * image deployments. Called when a job starts, so that such a job fails before its first document.
+ *
+ * @param mapping The [EntityMapping] of the job.
+ * @throws IllegalArgumentException If an image file attribute has no or a blank `source` parameter.
+ */
+internal fun checkImageSources(mapping: EntityMapping) {
+    val missing = mapping.attributes.filter {
+        it.parser == ParserType.IMAGE_FILE && it.parameters["source"].isNullOrBlank()
+    }
+    require(missing.isEmpty()) {
+        "Mapping '${mapping.name}' loads images for ${missing.joinToString { "'${it.destination}'" }} without a 'source' parameter. " +
+        "Set 'source' to the directory the image paths are inside of"
+    }
+}
+
+/**
  * A [ValueParser] that converts a [String] (path) to a [ImmutableImage]. Involves reading the image from the file system.
  *
  * @author Ralph Gasser
- * @version 3.0.0
+ * @version 3.1.0
  */
 class FileImageValueParser(override val mapping: AttributeMapping): ValueParser<List<ImmutableImage>> {
 

@@ -248,7 +248,10 @@ The container runs as the user it is started with (`--user`, [ADR-0019](decision
 Before the server starts, the entrypoint checks that the database, ingest and log folders, and the config folder when
 `config.json` has to be generated, are writable for that user. It stops with a message naming the folder otherwise.
 Image deployment targets are checked when a job starts (`checkDeploymentTarget` in
-`ingester/processors/transformers/ImageDeployment.kt`).
+`ingester/processors/transformers/ImageDeployment.kt`). So are the `IMAGE_FILE` attributes of the job's mapping: each
+needs a `source` parameter, the folder the image paths must be inside of, as the server sees it (`checkImageSources`
+in `ingester/parsing/values/images/FileImageValueParser.kt`). A job that fails either check fails before its first
+document.
 Log4j2 writes to `logPath` (`kiar-ingest/src/main/resources/log4j2.xml`).
 
 ### 8.10 Versioning
