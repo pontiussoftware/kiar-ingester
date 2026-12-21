@@ -134,12 +134,17 @@ implementation (#134) is reused where KIAR's structure allows.
 
 ### 7. Docker build arguments and labels — covers R14
 
-- [ ] `Dockerfile`: `ARG KIAR_VERSION`, `KIAR_COMMIT`, `KIAR_COMMITTED_AT` in the build stage, passed to Gradle
+- [x] `Dockerfile`: `ARG KIAR_VERSION`, `KIAR_COMMIT`, `KIAR_COMMITTED_AT` in the build stage, passed to Gradle
   as `-P…` only when non-empty; in the runtime stage `ARG KIAR_VERSION`/`KIAR_COMMIT` and `LABEL
   org.opencontainers.image.version` and `.revision` (fallback values when empty).
-- [ ] `docker-compose.build.yml`: `build.args` from the environment.
-- [ ] Verify (A10): build with the three arguments from `printVersion` and `git`, then `/api/version` and
+- [x] `docker-compose.build.yml`: `build.args` from the environment.
+- [x] Verify (A10): build with the three arguments from `printVersion` and `git`, then `/api/version` and
   `docker inspect` labels; build without them reports `0.0.0-unknown`.
+- [x] Result: with the arguments from `printVersion`, `git rev-parse HEAD` and `git log -1 --format=%cI`, the image
+  reports `1.4.1-123-ge7192d48-dirty`, the full commit and `2026-12-21T07:49:14Z` at `/api/version`, and carries the
+  version and commit in `org.opencontainers.image.version` and `.revision`. Without arguments it reports
+  `0.0.0-unknown`, `unknown` and the epoch, with the same values in the labels. `docker compose config` shows the
+  arguments passed from the environment, and as empty strings when unset, which the Dockerfile treats as missing.
 
 ### 8. Documentation and clean-up — covers R15
 
@@ -192,3 +197,5 @@ Removed from the template: the *Tables changed* line, because this change touche
 | 2026-12-20 | 4 | Added on review: `openApiGenerate` runs with `snapshot` = `false`, so the generated client's `package.json` and `README.md` say `0.0.0` instead of `0.0.0-SNAPSHOT.<timestamp>`, and regenerating an unchanged contract no longer changes the client. | No (build detail) |
 | 2026-12-20 | 6 | No frontend spec: `npm test` cannot run because Karma is not installed (#67). The warn decision is a pure function (`isVersionMismatch`) so that a spec can be added once #67 is fixed; A8 is checked by hand in the running dashboard. | No |
 | 2026-12-20 | 6 | `npm run i18n:check` cannot run because its script was never committed (#68). The key sets of `en.json` and `de.json` were compared directly instead: 303 keys each, none missing. | No |
+| 2026-12-21 | 7 | The build arguments are named `KIAR_BUILD_VERSION`, `KIAR_BUILD_COMMIT` and `KIAR_BUILD_COMMITTED_AT` instead of `KIAR_VERSION`, `KIAR_COMMIT` and `KIAR_COMMITTED_AT`, because `KIAR_VERSION` already selects the published image tag in compose and `.env`. | Yes (§4 Docker) |
+| 2026-12-21 | 7 | `-PkiarCommittedAt` is converted to a UTC instant like the derived value. Passed straight from `git log --format=%cI`, it kept its offset (`+01:00`) and the image reported another format than a local build. An override that isn't a valid date now fails the build. | No (R4 unchanged) |

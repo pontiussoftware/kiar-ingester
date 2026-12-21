@@ -49,8 +49,9 @@ val kiarVersion: String = override("kiarVersion") ?: run {
     }
 }
 val kiarCommit: String = override("kiarCommit") ?: git("rev-parse", "HEAD") ?: "unknown"
-val kiarCommittedAt: String = override("kiarCommittedAt")
-    ?: git("log", "-1", "--format=%cI")?.let { OffsetDateTime.parse(it).toInstant().toString() }
+/* Reported as UTC instant, also when the override carries an offset (e.g. straight from `git log --format=%cI`). */
+val kiarCommittedAt: String = (override("kiarCommittedAt") ?: git("log", "-1", "--format=%cI"))
+    ?.let { OffsetDateTime.parse(it).toInstant().toString() }
     ?: Instant.EPOCH.toString()
 
 /**

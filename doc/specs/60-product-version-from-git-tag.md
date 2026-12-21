@@ -120,8 +120,9 @@ is a persistent bar (a `MatSnackBar` without timeout, or a banner below the tool
 reload action. The footer shows the frontend version, and clicking it opens an about dialog (R11). Translation
 keys go into `en.json` and `de.json`.
 
-**Docker.** `Dockerfile` declares `ARG KIAR_VERSION`, `KIAR_COMMIT` and `KIAR_COMMITTED_AT` in the build stage
-and passes the non-empty ones to Gradle as `-P` overrides. The runtime stage repeats the version and commit
+**Docker.** `Dockerfile` declares `ARG KIAR_BUILD_VERSION`, `KIAR_BUILD_COMMIT` and `KIAR_BUILD_COMMITTED_AT` in
+the build stage and passes the non-empty ones to Gradle as `-P` overrides. (`KIAR_VERSION` already selects the
+published image tag in `docker-compose.yml` and `.env`, so the build arguments carry their own names.) The runtime stage repeats the version and commit
 arguments for the OCI labels (R14). `docker-compose.build.yml` passes them from the environment, and
 `doc/DOCKER.md` shows how to fill them from `printVersion`. #61 passes the same values in the workflow.
 
