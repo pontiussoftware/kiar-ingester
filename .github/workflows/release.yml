@@ -1,0 +1,147 @@
+# Cuts a release of KIAR Ingester from a version tag (ADR-0021, doc/specs/61-release-workflow.md).
+#
+# A tag vX.Y.Z on 'main' is checked (format, on 'main', builds as exactly X.Y.Z), built with its tests, built into an
+# image that must pass docker/smoke-test.sh, and only then published. A manual run with a tag repeats a release.
+#
+# A pull request that changes this workflow, its scripts or the image runs the same job as a dry run: with the
+# version the commit builds as, and without publishing anything.
+
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing release tag to (re-)publish, e.g. v1.6.0'
+        required: true
+        type: string
+  pull_request:
+    paths:
+      - '.github/workflows/release.yml'
+      - '.github/scripts/**'
+      - 'Dockerfile'
+      - 'docker/**'
+
+concurrency:
+  # One run per tag (or pull request) at a time. Not cancel-in-progress: interrupting a publish can leave a
+  # half-written package or release behind.
+  group: release-${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  # 'contents' to create the release and upload its assets, 'packages' to push the image to GHCR.
+  contents: write
+  packages: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      # The tag comes from the pushed ref or from the manual input; a pull request has none. Untrusted input is only
+      # ever read from the environment, never interpolated into the script.
+      - name: Resolve the tag
+        id: tag
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          case "${EVENT}" in
+            push) tag="${GITHUB_REF_NAME}" ;;
+            workflow_dispatch) tag="${INPUT_TAG}" ;;
+            *) tag="" ;;
+          esac
+          if [ -n "${tag}" ] && [[ ! "${tag}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Not a release tag: ${tag} (expected vX.Y.Z)."
+            exit 1
+          fi
+          echo "value=${tag}" >> "$GITHUB_OUTPUT"
+          if [ -z "${tag}" ]; then echo "::notice::Dry run: nothing is published."; fi
+
+      # Full history and tags: the version is derived from 'git describe' (ADR-0020), and the release notes and moving
+      # image tags compare with earlier releases.
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          ref: ${{ steps.tag.outputs.value && format('refs/tags/{0}', steps.tag.outputs.value) || '' }}
+
+      - name: Check that the tag is on main
+        if: steps.tag.outputs.value != ''
+        env:
+          TAG: ${{ steps.tag.outputs.value }}
+        run: |
+          git fetch --quiet --no-tags origin +refs/heads/main:refs/remotes/origin/main
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error::Tag ${TAG} points to $(git rev-parse --short HEAD), which is not on main."
+            exit 1
+          fi
+
+      - name: Lint the shell scripts
+        run: shellcheck .github/scripts/*.sh docker/*.sh
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      # Derived once and passed to every later step: npm install may rewrite package-lock.json, and a second derivation
+      # would then name a '-dirty' version.
+      - name: Determine the version
+        id: version
+        env:
+          TAG: ${{ steps.tag.outputs.value }}
+        run: |
+          version="$(./gradlew -q printVersion --no-daemon | tail -n 1)"
+          # A tag must build as exactly the version it names; anything else (a dirty tree, a second tag on the same
+          # commit) would publish a release under the wrong number.
+          if [ -n "${TAG}" ] && [ "${version}" != "${TAG#v}" ]; then
+            echo "::error::Tag ${TAG} builds as version ${version}."
+            exit 1
+          fi
+          {
+            echo "value=${version}"
+            echo "commit=$(git rev-parse HEAD)"
+            echo "committed-at=$(git log -1 --format=%cI HEAD)"
+          } >> "$GITHUB_OUTPUT"
+          echo "::notice::Version ${version}"
+
+      # Backend and frontend with their tests, and the distribution archives (kiar-ingest-bin.zip, .tar).
+      - name: Build and test
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+          COMMIT: ${{ steps.version.outputs.commit }}
+          COMMITTED_AT: ${{ steps.version.outputs.committed-at }}
+        run: >-
+          ./gradlew :kiar-ingest:build --no-daemon --console=plain
+          -PkiarVersion="${VERSION}" -PkiarCommit="${COMMIT}" -PkiarCommittedAt="${COMMITTED_AT}"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      # Built from the Dockerfile with the same version, commit and commit time, loaded into the local daemon for the
+      # smoke test. The GitHub Actions cache lets the push after the gates reuse this build.
+      - name: Build the image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: kiar-ingest:release-candidate
+          build-args: |
+            KIAR_BUILD_VERSION=${{ steps.version.outputs.value }}
+            KIAR_BUILD_COMMIT=${{ steps.version.outputs.commit }}
+            KIAR_BUILD_COMMITTED_AT=${{ steps.version.outputs.committed-at }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Smoke-test the image
+        run: docker/smoke-test.sh kiar-ingest:release-candidate
