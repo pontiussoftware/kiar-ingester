@@ -134,4 +134,4 @@ Removed from the template, because this change touches none of them: the fronten
 | Date | Step | Deviation | Spec updated? |
 |---|---|---|---|
 | 2026-12-21 | 1 | Release notes are grouped by pull-request labels only, and most merged pull requests had none. Agreed: copy the closing issue's type label onto the 21 unlabelled pull requests since `v1.4.1`, add the labelling rule to `doc/process.md` and a pre-tag check to `doc/RELEASING.md` (step 4). | Yes (R14) |
-| 2026-12-21 | 2 | The first pull request (#69) was merged early, with the plan, and `main` then received step 1 and the step 2 workflow before its first dry run. The remaining steps continue on the same branch in a new draft pull request, whose dry run checks the workflow already on `main`. | No |
+| 2026-12-21 | 2 | The branch tracked `main`, so plain pushes went to `main` and GitHub counted #69 and then #70 as merged. `main` thereby received step 1, the step 2 workflow and its timeout before any dry run; nothing was published. The branch now tracks itself. The first dry run comes with step 3's publishing steps in a new draft pull request, and checks the gates and the skipping together. | No |
