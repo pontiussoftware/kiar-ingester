@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Issue** | #61 |
-| **Status** | Draft |
+| **Status** | Reviewed |
 | **Branch** | `feature/61-release-workflow` |
 | **Plan** | `doc/plans/61-release-workflow.md` |
 | **Decisions** | [ADR-0021](../decisions/0021-releases-cut-by-version-tag.md) |
@@ -154,4 +154,4 @@ None. Answered on 2026-12-21:
 
 | Date | Reviewer | Outcome |
 |---|---|---|
-| | | |
+| 2026-12-21 | Ralph Gasser | Reviewed (D1–D5, Q1 and Q2 settled in dialog, see §6–§7) |

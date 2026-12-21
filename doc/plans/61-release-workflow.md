@@ -1,0 +1,122 @@
+# Plan: Release workflow: publish image, archives, oas.json and notes on a vX.Y.Z tag
+
+| | |
+|---|---|
+| **Issue** | #61 |
+| **Spec** | `doc/specs/61-release-workflow.md` |
+| **Status** | In progress |
+| **Author / date** | Ralph Gasser, 2026-12-21 |
+
+## Approach
+
+The moving-tag rule is the only real logic, so it is written first as a small script that can be tested locally
+against scratch tag lists. The workflow is then built in two increments on the branch: first the gates (version
+check, build with tests, image build, smoke test) together with the pull-request dry run, so that every push to the
+pull request exercises them on a real runner; then the publishing steps, which the dry run skips. Negative cases
+are tried with throwaway commits on the branch and reverted. The documentation comes last. A real release can only
+happen after the merge, so A2, A3 and A5 are checked on the first tag `v1.6.0` and recorded in the plan afterwards.
+Custodian's `release.yml` is the template for the step structure. When the pull request is finished, the spec is
+set to *Implemented (A2, A3, A5 pending the first release)*, as Custodian did for its first tag. Step 5's results
+then go into a small follow-up pull request that ticks the step and drops the note.
+
+## Steps
+
+### 1. Moving tags and release-note groups — covers R7, R8
+
+- [ ] `.github/scripts/moving-tags.sh <tag>`: reads the release tags (`git tag --list` filtered to `vX.Y.Z`),
+  prints which of `X.Y`, `X` and `latest` the given tag may move (one per line), using `sort -V`.
+- [ ] `.github/release.yml`: categories *Features* (`enhancement`), *Fixes* (`bug`), *Documentation*
+  (`documentation`), *Other changes* (`*`).
+- [ ] Test: run the script in a scratch repository with tags `v1.4.1 v1.5.0 v1.6.0 v2.0.0`, then for a new
+  highest (`v2.0.1`), a patch of an older minor (`v1.6.1`: `1.6` and `1`), a patch of an older major line with a
+  newer minor (`v1.5.1`: only `1.5`) (A7).
+- [ ] Verify: the expected lines for each case; `shellcheck` if available.
+
+### 2. Workflow gates and pull-request dry run — covers R1, R2, R3, R4, R10, R12, R13
+
+- [ ] `.github/workflows/release.yml`:
+  - triggers: `push.tags: ['v[0-9]+.[0-9]+.[0-9]+']`, `workflow_dispatch` with input `tag`, and `pull_request`
+    on `paths: [.github/workflows/release.yml, .github/scripts/**, Dockerfile, docker/**]`;
+  - `permissions: contents: write, packages: write`; `concurrency` per tag, not cancelling;
+  - resolve the tag (push ref or input; none for a pull request), check out with `fetch-depth: 0`, check the
+    format, that the commit is an ancestor of `origin/main`, and that `printVersion` equals the tag. In a dry run,
+    the version is taken from `printVersion` as it is;
+  - JDK 21 and Gradle setup; `./gradlew :kiar-ingest:build` with `-PkiarVersion`, `-PkiarCommit`,
+    `-PkiarCommittedAt`;
+  - `docker/build-push-action` with `load: true`, `push: false`, the three build arguments and a GitHub Actions
+    build cache, then `docker/smoke-test.sh <image>`.
+- [ ] Action versions checked against their current major releases before pinning.
+- [ ] Test: the pull request's run passes (A1). A throwaway commit with a failing backend test makes the run fail
+  before the image build; a throwaway commit that breaks the entrypoint makes the smoke test fail. Both reverted.
+- [ ] Verify: `gh run list --workflow release.yml`, `gh run view <id> --log-failed`; no package and no release
+  exist (`gh api /orgs/pontiussoftware/packages/container/kiar-ingester` answers 404, `gh release list` is empty).
+
+### 3. Publishing — covers R5, R6, R7, R8, R9, R10, R11
+
+- [ ] Steps that run only for a tag (push or manual), after the gates of step 2:
+  - stamp `oas.json` with `jq` (`info.version`, `info.x-commit`) and collect `kiar-ingest-bin.zip` and `.tar`
+    from the build of step 2;
+  - GHCR login with `GITHUB_TOKEN`; `docker/metadata-action` with the exact tag plus the moving tags from step 1's
+    script, and the labels `version`, `revision`, `source`;
+  - push the already built image (`build-push-action` with `push: true`, served from the build cache);
+  - `gh release create <tag> --verify-tag --title "KIAR Ingester X.Y.Z" --generate-notes --notes-start-tag
+    <previous tag>` only if the release doesn't exist, then `gh release upload <tag> … --clobber`.
+- [ ] Test: in the pull request's run every publishing step shows as skipped. The stamping command is run locally
+  against `doc/oas.json`.
+- [ ] Verify: `gh run view` of the dry run; `jq '.info' oas.json` locally.
+
+### 4. Documentation — covers R6, R14
+
+- [ ] `doc/RELEASING.md`: preconditions (on `main`, merged, green), `git tag vX.Y.Z && git push origin vX.Y.Z`,
+  what the workflow checks and publishes, the moving-tag rule, repeating a release (re-run or manual run), what
+  to do when a run fails half-way, and the one-time package visibility setting.
+- [ ] `doc/DOCKER.md`: *Versions* links `doc/RELEASING.md`; *Upgrading* says that migrations are described in the
+  pull requests linked from the release notes.
+- [ ] `doc/process.md`: a short *Release* paragraph linking `doc/RELEASING.md`.
+- [ ] `doc/architecture.md` §8.10 mentions the release workflow; §9 mentions ADR-0021.
+- [ ] Verify (A8): links resolve; A6 by reading `release.yml`.
+
+### 5. First release after the merge — covers R1, R5, R6, R7, R8, R9, R11
+
+- [ ] After the merge, on your go: tag `v1.6.0` on `main` and push it.
+- [ ] Check A2 (release, notes since `v1.4.1`, three assets, stamped `oas.json`) and A3 (anonymous pull, moving
+  tags on one digest, labels, `docker compose pull && up -d`). If the package is private, ask an organisation
+  owner to make it public, then repeat the pull.
+- [ ] Check A5 by re-running the workflow for `v1.6.0`.
+- [ ] Record the results here, and the #62 checks (A8, A10) as done.
+
+## Requirement coverage
+
+| Requirement | Steps |
+|---|---|
+| R1 | 2, 5 |
+| R2 | 2 |
+| R3 | 2 |
+| R4 | 2 |
+| R5 | 3, 5 |
+| R6 | 4, 5 |
+| R7 | 1, 3, 5 |
+| R8 | 1, 3, 5 |
+| R9 | 3, 5 |
+| R10 | 2, 3 |
+| R11 | 3, 5 |
+| R12 | 2 |
+| R13 | 2 |
+| R14 | 4 |
+
+## Definition of done
+
+- [ ] All steps above ticked, all acceptance criteria of the spec confirmed (A2, A3 and A5 after the merge, step 5)
+- [ ] Backend builds with JDK 21: `./gradlew :kiar-ingest:build` (here: in the workflow's dry run)
+- [ ] Invariants listed in the spec have a test that fails if they are broken (no agent attribution: checked by reading the workflow and the release text)
+- [ ] Documentation this change invalidates (agent guidelines, architecture record, review policy) is updated in this PR
+- [ ] Spec status set to *Implemented*; ADR-0021 set to *Accepted*; this plan set to *Done*
+- [ ] PR body follows `.github/PULL_REQUEST_TEMPLATE.md`
+
+Removed from the template, because this change touches none of them: the frontend build and tests, regenerating
+`doc/oas.json` and the client (no route or DTO changes), table changes, and UI text.
+
+## Deviations
+
+| Date | Step | Deviation | Spec updated? |
+|---|---|---|---|
