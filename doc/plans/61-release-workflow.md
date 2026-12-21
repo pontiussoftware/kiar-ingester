@@ -61,7 +61,7 @@ then go into a small follow-up pull request that ticks the step and drops the no
 
 ### 3. Publishing — covers R5, R6, R7, R8, R9, R10, R11
 
-- [ ] Steps that run only for a tag (push or manual), after the gates of step 2:
+- [x] Steps that run only for a tag (push or manual), after the gates of step 2:
   - stamp `oas.json` with `jq` (`info.version`, `info.x-commit`) and collect `kiar-ingest-bin.zip` and `.tar`
     from the build of step 2;
   - GHCR login with `GITHUB_TOKEN`; `docker/metadata-action` with the exact tag plus the moving tags from step 1's
@@ -69,9 +69,12 @@ then go into a small follow-up pull request that ticks the step and drops the no
   - push the already built image (`build-push-action` with `push: true`, served from the build cache);
   - `gh release create <tag> --verify-tag --title "KIAR Ingester X.Y.Z" --generate-notes --notes-start-tag
     <previous tag>` only if the release doesn't exist, then `gh release upload <tag> … --clobber`.
-- [ ] Test: in the pull request's run every publishing step shows as skipped. The stamping command is run locally
-  against `doc/oas.json`.
-- [ ] Verify: `gh run view` of the dry run; `jq '.info' oas.json` locally.
+  - The previous tag is the next lower release by version (`sort -V`), so a patch of an older line gets notes
+    since that line's last release. Checked locally against this repository's tags plus `v1.6.0`: `v1.6.0` →
+    `v1.4.1`, `v1.4.1` → `v1.4.0`, `v1.2.0` (the oldest) → no start tag.
+- [ ] Test: in the pull request's run every publishing step shows as skipped. Collecting and stamping the assets
+  publishes nothing, so it runs in the dry run too (`jq` isn't installed locally).
+- [ ] Verify: `gh run view` of the dry run, including the `jq '.info'` output of the stamped `oas.json`.
 
 ### 4. Documentation — covers R6, R14
 
@@ -131,4 +134,4 @@ Removed from the template, because this change touches none of them: the fronten
 | Date | Step | Deviation | Spec updated? |
 |---|---|---|---|
 | 2026-12-21 | 1 | Release notes are grouped by pull-request labels only, and most merged pull requests had none. Agreed: copy the closing issue's type label onto the 21 unlabelled pull requests since `v1.4.1`, add the labelling rule to `doc/process.md` and a pre-tag check to `doc/RELEASING.md` (step 4). | Yes (R14) |
-| 2026-12-21 | 2 | The first pull request (#69) was merged early, with the plan, and `main` then received step 1 and the step 2 workflow before its first dry run. The remaining steps continue on the same branch in a new draft pull request, whose dry run checks the workflow already on `main`. | No |
+| 2026-12-21 | 2 | The branch tracked `main`, so plain pushes went to `main` and GitHub counted #69 and then #70 as merged. `main` thereby received step 1, the step 2 workflow and its timeout before any dry run; nothing was published. The branch now tracks itself. The first dry run comes with step 3's publishing steps in a new draft pull request, and checks the gates and the skipping together. | No |
