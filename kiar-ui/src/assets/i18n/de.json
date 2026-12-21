@@ -75,7 +75,9 @@
     "logout": "Abmelden"
   },
   "footer": {
-    "title": "KIMnet Daten Ingest Dashboard"
+    "title": "KIMnet Daten Ingest Dashboard",
+    "version": "Version {{version}}",
+    "about": "Über diese Version"
   },
   "paginator": {
     "itemsPerPage": "Einträge pro Seite:",
@@ -482,5 +484,16 @@
         "removeParameter": "Parameter entfernen."
       }
     }
+  },
+  "about": {
+    "title": "Über KIAR",
+    "dashboard": "Dashboard",
+    "server": "Server",
+    "commit": "Commit",
+    "committedAt": "Commit-Zeit",
+    "unknown": "unbekannt"
+  },
+  "version": {
+    "mismatch": "Dieses Dashboard ({{dashboard}}) passt nicht zur Version des Servers ({{server}}). Laden Sie die Seite neu, um mit der aktuellen Version weiterzuarbeiten."
   }
 }

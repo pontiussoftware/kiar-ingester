@@ -1,0 +1,30 @@
+<h1 mat-dialog-title>{{ 'about.title' | translate }}</h1>
+<div mat-dialog-content>
+  <table class="about">
+    <tr>
+      <th>{{ 'about.dashboard' | translate }}</th>
+      <td>{{ version.frontend }}</td>
+    </tr>
+    <tr>
+      <th>{{ 'about.server' | translate }}</th>
+      <td>{{ version.server()?.version ?? ('about.unknown' | translate) }}</td>
+    </tr>
+    <tr>
+      <th>{{ 'about.commit' | translate }}</th>
+      <td><code>{{ version.server()?.commit ?? ('about.unknown' | translate) }}</code></td>
+    </tr>
+    <tr>
+      <th>{{ 'about.committedAt' | translate }}</th>
+      <td>
+        @if (version.server(); as server) {
+          {{ server.committedAt | date: 'medium' : undefined : language.locale() }}
+        } @else {
+          {{ 'about.unknown' | translate }}
+        }
+      </td>
+    </tr>
+  </table>
+</div>
+<div mat-dialog-actions>
+  <button mat-flat-button color="primary" mat-dialog-close>{{ 'common.action.close' | translate }}</button>
+</div>

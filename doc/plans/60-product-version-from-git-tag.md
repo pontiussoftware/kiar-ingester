@@ -109,18 +109,28 @@ implementation (#134) is reused where KIAR's structure allows.
 
 ### 6. Footer, about dialog and reload warning — covers R11, R12
 
-- [ ] A root service (`services/version.service.ts`) loads `/api/version` through the generated client into a
+- [x] A root service (`services/version.service.ts`) loads `/api/version` through the generated client into a
   signal, at start and on `visibilitychange` to visible. A pure function decides whether to warn (versions
   differ and the frontend isn't `dev`).
-- [ ] `app.component`: footer shows `KIAR <version>` as a button that opens an about dialog with the frontend
+- [x] `app.component`: footer shows `KIAR <version>` as a button that opens an about dialog with the frontend
   version, server version, commit and commit time. The warning is a `MatSnackBar` without timeout and with a
   reload action, opened once per difference.
-- [ ] `en.json` and `de.json`: new keys for the footer, dialog and warning.
-- [ ] Test: a spec for the warn decision and the service (equal, different, `dev`) if `npm test` runs in this
+- [x] `en.json` and `de.json`: new keys for the footer, dialog and warning.
+- [x] Test: a spec for the warn decision and the service (equal, different, `dev`) if `npm test` runs in this
   environment; otherwise recorded as a deviation and covered by the manual check.
-- [ ] Verify (A8, A12): `npm run i18n:check`; run the server, open the dashboard, restart the server with
+- [x] Verify (A8, A12): `npm run i18n:check`; run the server, open the dashboard, restart the server with
   `-PkiarVersion` changed, return to the tab: the warning appears and reload clears it; under `ng serve` no
   warning.
+- [x] Result (in Chrome, against the installed distribution):
+  - the login page footer shows `Version 1.4.1-122-g44449f3c-dirty`; the about dialog shows the same dashboard and
+    server version, the full commit and the commit time, and no warning is shown;
+  - after the server was rebuilt and restarted as `9.9.9` with the tab open, a `visibilitychange` event (fired in
+    the page, because the browser automation opened its second tab in the background and the first never became
+    hidden) showed the warning "This dashboard (1.4.1-122-g44449f3c-dirty) is older or newer than the server
+    (9.9.9)…" with *Reload*;
+  - *Reload* loaded the new dashboard: footer `Version 9.9.9`, no warning.
+  - The `dev` case (no warning under `ng serve`) is covered by `isVersionMismatch` and was not run live.
+  - The bundle built by Gradle contains the version string (the check deferred from step 5).
 
 ### 7. Docker build arguments and labels — covers R14
 
@@ -180,3 +190,5 @@ Removed from the template: the *Tables changed* line, because this change touche
 | Date | Step | Deviation | Spec updated? |
 |---|---|---|---|
 | 2026-12-20 | 4 | Added on review: `openApiGenerate` runs with `snapshot` = `false`, so the generated client's `package.json` and `README.md` say `0.0.0` instead of `0.0.0-SNAPSHOT.<timestamp>`, and regenerating an unchanged contract no longer changes the client. | No (build detail) |
+| 2026-12-20 | 6 | No frontend spec: `npm test` cannot run because Karma is not installed (#67). The warn decision is a pure function (`isVersionMismatch`) so that a spec can be added once #67 is fixed; A8 is checked by hand in the running dashboard. | No |
+| 2026-12-20 | 6 | `npm run i18n:check` cannot run because its script was never committed (#68). The key sets of `en.json` and `de.json` were compared directly instead: 303 keys each, none missing. | No |
