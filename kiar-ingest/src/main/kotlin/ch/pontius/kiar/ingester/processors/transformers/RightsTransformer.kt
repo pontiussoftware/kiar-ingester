@@ -21,22 +21,43 @@ private val logger: KLogger = KotlinLogging.logger {}
  * A [Transformer] that enriches incoming [SolrInputDocument]s with rights information.
  *
  * @author Ralph Gasser
- * @version 1.1.1
+ * @version 1.2.0
  */
 class RightsTransformer(override val input: Source<SolrInputDocument>): Transformer<SolrInputDocument, SolrInputDocument> {
 
-    /** [MutableMap] of [RightStatement] entries. */
-    private val rights = RightStatement.DEFAULT.associateBy { it.shortName }.toMutableMap()
+    companion object {
+        /** Other names used for a [RightStatement] by some participants (KIM.bl, AMBL), mapped to its short name. */
+        internal val ALIASES = mapOf(
+            "Urheberrechtsschutz" to "InC",
+            "Freier Zugriff, keine Nachnutzung" to "InC",
+            "Alle Rechte vorbehalten" to "InC",
+            "Urheberrechtsschutz - Nutzung zu Bildungszwecken erlaubt" to "InC-EDU",
+            "Urheberrechtsschutz nicht bewertet" to "CNE",
+            "Public Domain Mark" to "PDM",
+            "CC BY-SA-NC 4.0" to "CC BY-NC-SA 4.0",
+        )
 
-    init {
-        /* Special case for KIM.bl and AMBL objects. */
-        this.rights["Urheberrechtsschutz"] = RightStatement.DEFAULT[0]
-        this.rights["Freier Zugriff, keine Nachnutzung"] = RightStatement.DEFAULT[0]
-        this.rights["Alle Rechte vorbehalten"] = RightStatement.DEFAULT[0]
-        this.rights["Urheberrechtsschutz - Nutzung zu Bildungszwecken erlaubt"] =  RightStatement.DEFAULT[1]
-        this.rights["Urheberrechtsschutz nicht bewertet"] = RightStatement.DEFAULT[2]
-        this.rights["Public Domain Mark"] = RightStatement.DEFAULT[4]
-        this.rights["CC BY-SA-NC 4.0"] = RightStatement.DEFAULT[10]
+        /** The [RightStatement] entries by short name and by alias. */
+        internal val RIGHTS: Map<String, RightStatement> =
+            RightStatement.DEFAULT.associateBy { it.shortName } + ALIASES.mapValues { RightStatement.byShortName(it.value) }
+
+        /**
+         * Sets the rights fields of [doc] to the [RightStatement] its rights value names, by short name or alias, and
+         * to `CNE` if it has none (ADR-0015).
+         *
+         * @return The [RightStatement], or null if the value is unknown. [doc] is then left unchanged.
+         */
+        internal fun normalise(doc: SolrInputDocument): RightStatement? {
+            val entry = if (doc.has(Field.RIGHTS_STATEMENT)) {
+                doc.asString(Field.RIGHTS_STATEMENT)?.let { RIGHTS[it] } ?: return null
+            } else {
+                RightStatement.byShortName("CNE")
+            }
+            doc.setField(Field.RIGHTS_STATEMENT, entry.shortName)
+            doc.setField(Field.RIGHTS_STATEMENT_LONG, entry.longName)
+            doc.setField(Field.RIGHTS_STATEMENT_URL, entry.url)
+            return entry
+        }
     }
 
     /**
@@ -54,21 +75,12 @@ class RightsTransformer(override val input: Source<SolrInputDocument>): Transfor
             return@filter false
         }
 
-        /* Enrich rights statement entry. */
-        if (!doc.has(Field.RIGHTS_STATEMENT)) { /* Default value. */
-            doc.setField(Field.RIGHTS_STATEMENT, "CNE")
-            doc.setField(Field.RIGHTS_STATEMENT_LONG, "Copyright Not Evaluated")
-            doc.setField(Field.RIGHTS_STATEMENT_URL, "https://rightsstatements.org/vocab/CNE/1.0/")
-        } else {
+        /* Normalise rights statement entry. */
+        if (normalise(doc) == null) {
             val value = doc.asString(Field.RIGHTS_STATEMENT)
-            val entry = this@RightsTransformer.rights[value]
-            if (entry == null) {
-                logger.warn { "Failed to verify document: Rights statement '$value' is unknown (jobId = ${context.jobId}, participantId = ${context.jobTemplate.participantName}, docId = $uuid)." }
-                context.log(JobLog(null, uuid, null, JobLogContext.METADATA, JobLogLevel.VALIDATION, "Document skipped: Rights statement '$value' is unknown."))
-                return@filter false
-            }
-            doc.setField(Field.RIGHTS_STATEMENT_LONG, entry.longName)
-            doc.setField(Field.RIGHTS_STATEMENT_URL,  entry.url)
+            logger.warn { "Failed to verify document: Rights statement '$value' is unknown (jobId = ${context.jobId}, participantId = ${context.jobTemplate.participantName}, docId = $uuid)." }
+            context.log(JobLog(null, uuid, null, JobLogContext.METADATA, JobLogLevel.VALIDATION, "Document skipped: Rights statement '$value' is unknown."))
+            return@filter false
         }
         true
     }
