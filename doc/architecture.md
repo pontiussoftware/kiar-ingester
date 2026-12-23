@@ -249,7 +249,8 @@ Before the server starts, the entrypoint checks that the database, ingest and lo
 `config.json` has to be generated, are writable for that user. It stops with a message naming the folder otherwise.
 Image deployment targets are checked when a job starts (`checkDeploymentTarget` in
 `ingester/processors/transformers/ImageDeployment.kt`).
-Log4j2 writes to `logPath` (`kiar-ingest/src/main/resources/log4j2.xml`).
+Log4j2 writes to `logPath` (`kiar-ingest/src/main/resources/log4j2.xml`): KIAR's own messages from `debug` up, other
+libraries from `warn` up. The console (`docker logs`) shows KIAR's errors and other libraries' warnings.
 
 ### 8.10 Versioning
 
