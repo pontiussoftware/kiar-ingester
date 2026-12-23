@@ -20,11 +20,11 @@
     <Logger name="io.netty" level="info" additivity="false">
       <AppenderRef ref="STDOUT"/>
     </Logger>
+    <!-- KIAR's own messages: everything from debug into the file, errors also on the console. A logger name may only
+         be defined once; Log4j keeps only the last definition of a name. -->
     <Logger name="ch.pontius.kiar" level="debug" additivity="false">
       <AppenderRef ref="FILE"/>
-    </Logger>
-    <Logger name="ch.pontius.kiar" level="error" additivity="true">
-      <AppenderRef ref="STDOUT"/>
+      <AppenderRef ref="STDOUT" level="error"/>
     </Logger>
   </Loggers>
 </Configuration>

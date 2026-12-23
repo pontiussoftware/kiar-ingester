@@ -253,6 +253,9 @@ needs a `source` parameter, the folder the image paths must be inside of, as the
 in `ingester/parsing/values/images/FileImageValueParser.kt`). A job that fails either check fails before its first
 document.
 Log4j2 writes to `logPath` (`kiar-ingest/src/main/resources/log4j2.xml`).
+`ingester/processors/transformers/ImageDeployment.kt`).
+Log4j2 writes to `logPath` (`kiar-ingest/src/main/resources/log4j2.xml`): KIAR's own messages from `debug` up, other
+libraries from `warn` up. The console (`docker logs`) shows KIAR's errors and other libraries' warnings.
 
 ### 8.10 Versioning
 
